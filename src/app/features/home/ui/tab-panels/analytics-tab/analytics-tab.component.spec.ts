@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MS_CATEGORY_COLORS } from '../../../../../shared/theme/theme-colors';
+import { ChartCardComponent } from '../../components/chart-card/chart-card.component';
 import { AnalyticsTabComponent } from './analytics-tab.component';
 
 describe('AnalyticsTabComponent', () => {
@@ -42,6 +44,67 @@ describe('AnalyticsTabComponent', () => {
             'Таблицы',
         ]);
         expect(component.analyticsViews.map((view) => view.id)).not.toContain('tags');
+    });
+
+    it('expands one day chart, selects a day from the chart and changes the drilldown month', () => {
+        const unconverted = new Map<string, number>();
+        fixture.componentRef.setInput('dailyExpenses', {
+            month: new Date(2026, 6, 1),
+            total: 12,
+            unconverted,
+            days: [
+                { number: 1, total: 0, unconverted, categories: [] },
+                {
+                    number: 2,
+                    total: 12,
+                    unconverted,
+                    categories: [
+                        { id: 'food', name: 'Еда', color: '#23c78b', total: 12, unconverted },
+                    ],
+                },
+            ],
+            datasets: [{ label: 'Еда', color: '#23c78b', data: [0, 12] }],
+        });
+        fixture.componentRef.setInput('currencyCode', 'BYN');
+        component.setActiveView('yearly');
+        fixture.detectChanges();
+
+        const host = fixture.nativeElement as HTMLElement;
+        const toggle = host.querySelector<HTMLElement>('ms-button[aria-expanded]')!;
+        expect(toggle.textContent).toContain('Раскрыть по дням');
+        expect(host.querySelector('#daily-expenses')).toBeNull();
+        toggle.click();
+        fixture.detectChanges();
+
+        const dailyExpenses = host.querySelector('#daily-expenses')!;
+        const chart = fixture.debugElement.query(By.css('#daily-expenses ms-chart-card'))
+            .componentInstance as ChartCardComponent;
+        expect(dailyExpenses.querySelectorAll('canvas')).toHaveLength(1);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        expect(dailyExpenses.textContent).toContain('Итого за месяц');
+        expect(dailyExpenses.textContent).not.toContain('Итого за день');
+
+        chart.pointSelected.emit(1);
+        fixture.detectChanges();
+        const breakdown = dailyExpenses.querySelector('.daily-expenses__breakdown')!;
+        expect(breakdown.textContent).toContain('Итого за день');
+        expect(breakdown.textContent).toContain('12,00 Br');
+        expect(breakdown.textContent).toContain('Еда');
+
+        const receivedMonths: number[] = [];
+        component.dailyExpenseMonthChange.subscribe((month) => receivedMonths.push(month));
+        const monthSelect = dailyExpenses.querySelector<HTMLElement>(
+            'ms-select [role="combobox"]',
+        )!;
+        monthSelect.click();
+        fixture.detectChanges();
+        dailyExpenses.querySelector<HTMLElement>('[role="option"]')!.click();
+        fixture.detectChanges();
+
+        expect(receivedMonths).toEqual([0]);
+        toggle.click();
+        fixture.detectChanges();
+        expect(host.querySelector('#daily-expenses')).toBeNull();
     });
 
     it('downloads the CSV and releases its temporary object URL', () => {

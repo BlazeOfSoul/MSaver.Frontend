@@ -91,9 +91,70 @@ describe('AccountTransferPanelComponent', () => {
         });
     });
 
-    it('shows an inverted bank rate while keeping the backend rate in the draft', () => {
-        const draftSpy = vi.fn();
-        component.transferDraftChange.subscribe(draftSpy);
+    async function syncView(): Promise<void> {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+    }
+
+    async function enterRate(
+        input: HTMLInputElement,
+        value: string,
+        caret = value.length,
+    ): Promise<void> {
+        input.value = value;
+        input.setSelectionRange(caret, caret);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await syncView();
+    }
+
+    function connectRateDraft(initial: TransferDraft): void {
+        let draft = initial;
+        fixture.componentRef.setInput('transferDraft', draft);
+        component.transferRateChange.subscribe((rate) => {
+            draft = { ...draft, ...rate };
+            fixture.componentRef.setInput('transferDraft', draft);
+        });
+    }
+
+    it('keeps the typed text and caret while recalculating the amount and formats the rate on blur', async () => {
+        fixture.componentRef.setInput('allAccounts', [
+            account({}),
+            account({ id: 'second-account', name: 'Таиланд', currencyCode: 'THB' }),
+        ]);
+        connectRateDraft({ ...transferDraft, amount: 100, rate: 10.755 });
+        await syncView();
+
+        const host = fixture.nativeElement as HTMLElement;
+        const rateInput = host.querySelector<HTMLInputElement>('input#account-transfer-rate')!;
+        const receiveInput = host.querySelector<HTMLInputElement>(
+            '.transfer-amount-card--deposit input',
+        )!;
+        expect(rateInput.labels?.[0]?.textContent).toContain('BYN → THB');
+        expect(rateInput.value).toBe('10,755');
+
+        rateInput.focus();
+        await enterRate(rateInput, '10,55', 3);
+        expect(rateInput.value).toBe('10,55');
+        expect(rateInput.selectionStart).toBe(3);
+        await enterRate(rateInput, '10,');
+        expect(rateInput.value).toBe('10,');
+        expect(receiveInput.value).toBe('1000.00');
+
+        await enterRate(rateInput, '10.7568');
+        expect(rateInput.value).toBe('10.7568');
+        expect(component.transferDraft().rate).toBe(10.757);
+        rateInput.dispatchEvent(new FocusEvent('blur'));
+        await syncView();
+        expect(rateInput.value).toBe('10,757');
+
+        await enterRate(rateInput, '10.');
+        rateInput.dispatchEvent(new FocusEvent('blur'));
+        await syncView();
+        expect(rateInput.value).toBe('10');
+    });
+
+    it('preserves the inverted rate direction after clearing and when the displayed rate drops below one', async () => {
         fixture.componentRef.setInput('allAccounts', [
             account({ id: 'account-id', name: 'BYN account', currencyCode: 'BYN' }),
             account({
@@ -106,25 +167,35 @@ describe('AccountTransferPanelComponent', () => {
                 isPrimary: false,
             }),
         ]);
-        fixture.componentRef.setInput('transferDraft', {
-            ...transferDraft,
-            rate: 0.37,
-        });
-        fixture.detectChanges();
+        connectRateDraft({ ...transferDraft, amount: 100, rate: 0.37 });
+        await syncView();
 
         const host = fixture.nativeElement as HTMLElement;
         const rateLabel = host.querySelector('.transfer-rate__label');
+        const rateInput = host.querySelector<HTMLInputElement>('input#account-transfer-rate')!;
+        const receiveInput = host.querySelector<HTMLInputElement>(
+            '.transfer-amount-card--deposit input',
+        )!;
 
         expect(rateLabel?.textContent).toContain('USD → BYN');
-        expect(component.displayTransferRate()).toBe('2,703');
-        expect(component.bankRateHint()).toBe('1 USD = 2,703 BYN');
+        expect(rateInput.value).toBe('2,703');
 
-        component.onTransferRateInput('2.5');
+        await enterRate(rateInput, '');
+        expect(rateInput.value).toBe('');
+        expect(rateLabel?.textContent).toContain('USD → BYN');
+        expect(component.canSubmitTransfer()).toBe(false);
 
-        expect(draftSpy).toHaveBeenLastCalledWith({
-            ...transferDraft,
-            rate: 0.4,
-        });
+        await enterRate(rateInput, '2.5');
+        expect(component.transferDraft().rate).toBe(0.4);
+        expect(receiveInput.value).toBe('40.00');
+
+        await enterRate(rateInput, '0,5');
+        rateInput.dispatchEvent(new FocusEvent('blur'));
+        await syncView();
+        expect(rateLabel?.textContent).toContain('USD → BYN');
+        expect(rateInput.value).toBe('0,5');
+        expect(component.transferDraft().rate).toBe(2);
+        expect(receiveInput.value).toBe('200.00');
     });
 
     it('renders transfer as a clear withdraw to deposit flow when the rate is visible', () => {

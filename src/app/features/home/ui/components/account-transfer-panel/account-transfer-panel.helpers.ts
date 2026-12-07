@@ -36,30 +36,26 @@ export function normalizeTransferMoneyInputText(
 
 export function parseTransferRateInput(value: string | number): number {
     const normalized = normalizeNumericInput(value);
-    const parsed = Number.parseFloat(normalized);
+    const parsed = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized) ? Number(normalized) : 0;
+    const rounded = roundTo(parsed, RATE_FRACTION_DIGITS);
 
-    if (!Number.isFinite(parsed) || parsed <= 0) {
-        return 0;
-    }
-
-    return roundTo(parsed, RATE_FRACTION_DIGITS);
+    return Number.isFinite(rounded) ? rounded : 0;
 }
 
-export function formatTransferRate(value: number): string {
+function formatTransferRate(value: number): string {
     return Number.isFinite(value)
         ? value.toLocaleString('ru-RU', {
-              minimumFractionDigits: 2,
               maximumFractionDigits: RATE_FRACTION_DIGITS,
           })
         : '';
 }
 
-export function displayTransferRate(rate: number | null): string {
+export function displayTransferRate(rate: number | null, inverted: boolean): string {
     if (!rate || rate <= 0) {
         return '';
     }
 
-    return formatTransferRate(rate < 1 ? 1 / rate : rate);
+    return formatTransferRate(inverted ? 1 / rate : rate);
 }
 
 export function toTransferDraftRate(
@@ -72,14 +68,19 @@ export function toTransferDraftRate(
         return null;
     }
 
-    return isBankRateInverted ? roundTo(1 / parsed, INVERTED_RATE_FRACTION_DIGITS) : parsed;
+    const rate = isBankRateInverted ? roundTo(1 / parsed, INVERTED_RATE_FRACTION_DIGITS) : parsed;
+
+    return rate > 0 ? rate : null;
 }
 
 export function transferReceiveRate(usesDifferentCurrencies: boolean, rate: number | null): number {
     return usesDifferentCurrencies ? (rate ?? 0) : 1;
 }
 
-export function calculateTransferReceiveAmount(withdrawAmount: number, receiveRate: number): number {
+export function calculateTransferReceiveAmount(
+    withdrawAmount: number,
+    receiveRate: number,
+): number {
     if (!withdrawAmount || withdrawAmount <= 0 || receiveRate <= 0) {
         return 0;
     }
@@ -87,7 +88,10 @@ export function calculateTransferReceiveAmount(withdrawAmount: number, receiveRa
     return roundMoneyInputAmount(withdrawAmount * receiveRate);
 }
 
-export function calculateTransferWithdrawAmount(receiveAmount: number, receiveRate: number): number {
+export function calculateTransferWithdrawAmount(
+    receiveAmount: number,
+    receiveRate: number,
+): number {
     if (!receiveAmount || receiveAmount <= 0 || receiveRate <= 0) {
         return 0;
     }

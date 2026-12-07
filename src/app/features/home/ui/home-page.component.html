@@ -144,6 +144,7 @@
                                         [saving]="isSaving()"
                                         (accountChange)="setAccountsAccountFilter($event)"
                                         (transferDraftChange)="updateTransferDraft($event)"
+                                        (transferRateChange)="dashboard.updateTransferRate($event)"
                                         (newAccountNameChange)="setNewAccountName($event)"
                                         (newAccountCurrencyChange)="setNewAccountCurrency($event)"
                                         (newAccountInitialBalanceChange)="
@@ -169,6 +170,7 @@
                                         [expenseCategories]="analyticsExpenseCategories()"
                                         [incomeCategories]="analyticsIncomeCategories()"
                                         [monthlyExpenses]="monthlyExpensesChart()"
+                                        [dailyExpenses]="dashboard.analyticsDailyExpenses()"
                                         [balanceDynamics]="balanceDynamicsChart()"
                                         [yearBalancesReady]="dashboard.yearBalancesReady()"
                                         [transferIncome]="transferIncomeChart()"
@@ -181,6 +183,7 @@
                                         [selectedAccountId]="analyticsSelectedAccountId()"
                                         [selectedMonth]="selectedMonth()"
                                         (viewChange)="dashboard.setAnalyticsView($event)"
+                                        (dailyExpenseMonthChange)="dashboard.setAnalyticsDailyExpenseMonth($event)"
                                         [transactions]="analyticsMonthTransactions()"
                                         [transactionsLoading]="
                                             analyticsTransactionsLoading() ||

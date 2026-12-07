@@ -59,11 +59,16 @@ export interface AccountBalanceItem {
     isPrimary: boolean;
 }
 
-export interface TransferDraft {
+export interface TransferRateDraft {
+    rate: number | null;
+    // Keep the displayed direction after the user edits the rate for this pair.
+    rateIsInverted?: boolean;
+}
+
+export interface TransferDraft extends TransferRateDraft {
     fromAccountId: string;
     toAccountId: string;
     amount: number;
-    rate: number | null;
     description: string;
 }
 
@@ -93,6 +98,28 @@ export interface AnalyticsStackedPoint {
     label: string;
     income: number;
     expense: number;
+}
+
+export interface AnalyticsDailyExpenseAmount {
+    total: number;
+    unconverted: ReadonlyMap<string, number>;
+}
+
+export interface AnalyticsDailyExpenseCategory extends AnalyticsDailyExpenseAmount {
+    id: string;
+    name: string;
+    color: string;
+}
+
+export interface AnalyticsDailyExpenseDay extends AnalyticsDailyExpenseAmount {
+    number: number;
+    categories: ReadonlyArray<AnalyticsDailyExpenseCategory>;
+}
+
+export interface AnalyticsDailyExpenses extends AnalyticsDailyExpenseAmount {
+    month: Date;
+    days: ReadonlyArray<AnalyticsDailyExpenseDay>;
+    datasets: ReadonlyArray<HomeChartDataset>;
 }
 
 export interface AnalyticsCategoryMonthCell {

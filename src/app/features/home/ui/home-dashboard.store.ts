@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
     Observable,
@@ -42,7 +42,11 @@ import { DebtDetailItem } from './components/debt-details/debt-details.component
 import type { AnalyticsViewId } from './components/analytics-overview-panel/analytics-overview-panel.component';
 import { AuthStore } from '../../auth/data-access/auth.store';
 import { PrivateDataCache, privateCacheGeneration } from '../../../core/cache/private-data-cache';
-import { indexTransactionsByMonth, indexCategoryMonthTotals } from './home-analytics-index';
+import {
+    buildAnalyticsDailyExpenses,
+    indexCategoryMonthAmounts,
+    indexTransactionsByMonth,
+} from './home-analytics-index';
 import { summarizeAccountTransfers } from './home-transfer-summary';
 import { nextAccountColor } from './home-account-colors';
 import { MsSelectOption } from '../../../shared/ui/select/select';
@@ -61,6 +65,7 @@ import {
     TransactionDraft,
     TransactionItem,
     TransferDraft,
+    TransferRateDraft,
 } from './home-page.models';
 import { ACCOUNT_COLORS, CATEGORY_COLORS, CURRENCY_OPTIONS } from './home-page.constants';
 import { getApiFieldError, toFriendlyApiError } from '../../../core/api-error.utils';
@@ -123,6 +128,8 @@ import {
 } from './home-category-order.utils';
 import {
     categoryTotals,
+    formatUnconvertedAmounts,
+    groupTransactionAmounts,
     isExpenseOperationTransaction,
     isExpenseCategory,
     isExpenseTransaction,
@@ -140,6 +147,16 @@ const PRIMARY_ACCOUNT_NAME_KEY = normalizeAccountName(PRIMARY_ACCOUNT_NAME);
 const APPLICATION_CURRENCY_STORAGE_KEY = 'msaver:application-currency';
 const ALL_ACCOUNTS_BALANCE_ID = 'all';
 const SUPPORTED_CURRENCY_CODES = new Set(CURRENCY_OPTIONS.map((option) => option.value));
+
+function operationType(transaction: TransactionResponse): 'income' | 'expense' | null {
+    if (isIncomeOperationTransaction(transaction)) return 'income';
+    if (isExpenseOperationTransaction(transaction)) return 'expense';
+    return null;
+}
+
+function knownAmount(value: number): number {
+    return Number.isFinite(value) ? value : 0;
+}
 
 function normalizeAccountName(value: string): string {
     return value.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е');
@@ -243,8 +260,19 @@ export class HomeDashboardStore {
     );
     readonly exchangeRateNotice = computed(() => {
         const rates = this.exchangeRatesByAccountId() as ExchangeRateMap;
-        if ([...rates.values()].some((rate) => !Number.isFinite(rate)))
-            return 'Не все курсы доступны. Общие суммы в разных валютах временно недоступны; суммы отдельных счетов сохранены.';
+        const currency = this.applicationCurrencyCode();
+        const missingCurrencies = new Set(
+            [...this.accountResponses(), ...this.historyRateAccounts()]
+                .filter(
+                    (account) =>
+                        account.currencyCode !== currency &&
+                        !Number.isFinite(rates.get(account.id)),
+                )
+                .map((account) => account.currencyCode),
+        );
+        if (this.ratesReady() && missingCurrencies.size) {
+            return `Курс для ${[...missingCurrencies].sort().join(', ')} недоступен. Итоги операций неполные. Исходные суммы доступны в истории.`;
+        }
         if (rates.isStale)
             return (
                 'Используются последние сохранённые курсы' +
@@ -261,6 +289,7 @@ export class HomeDashboardStore {
     readonly activeTab = signal<HomeTabId>('overview');
     private analyticsView: AnalyticsViewId = 'monthly';
     readonly selectedMonth = signal(startOfMonth(new Date()));
+    private readonly analyticsDailyExpenseMonth = linkedSignal(() => this.selectedMonth());
     readonly selectedAccountId = signal('all');
     readonly accountsSelectedAccountId = signal('all');
     readonly analyticsSelectedAccountId = signal('all');
@@ -341,6 +370,12 @@ export class HomeDashboardStore {
         ...this.priorDebtTransactionResponses(),
         ...this.yearTransactionResponses(),
     ]);
+    private readonly historyRateAccounts = computed(() => {
+        const accounts = new Map<string, TransactionResponse['account']>();
+        for (const { account } of this.debtTransactionResponses())
+            accounts.set(account.id, account);
+        return [...accounts.values()];
+    });
     private readonly yearBalanceResponses = signal<MonthBalanceResponse[]>([]);
     private readonly transactionPageMonthKey = signal<string | null>(null);
     private readonly exchangeRatesByAccountId = signal(new Map<string, number>());
@@ -364,6 +399,7 @@ export class HomeDashboardStore {
     private selectedMonthBalanceRequestId = 0;
     private accountDataRequestId = 0;
     private applicationExchangeRatesRequestId = 0;
+    private pendingApplicationCurrencyCode: string | null = null;
     private categoryReloadRequestId = 0;
     private currentTransactionPageRequestId = 0;
     private selectedYearTransactionsRequestId = 0;
@@ -464,8 +500,8 @@ export class HomeDashboardStore {
     private readonly transactionsByMonth = computed(() =>
         indexTransactionsByMonth(this.selectedYearTransactions()),
     );
-    private readonly categoryMonthTotals = computed(() =>
-        indexCategoryMonthTotals(this.selectedYearTransactions(), (transaction) =>
+    private readonly categoryMonthAmounts = computed(() =>
+        indexCategoryMonthAmounts(this.selectedYearTransactions(), (transaction) =>
             this.convertAnalyticsTransactionAmount(transaction),
         ),
     );
@@ -512,7 +548,7 @@ export class HomeDashboardStore {
             ),
             'income',
             this.applicationCurrencyCode(),
-            (transaction) => Math.abs(this.convertAnalyticsTransactionAmount(transaction)),
+            (transaction) => this.convertTransactionAmount(transaction),
         ),
     );
     readonly expenseCategories = computed<CategoryBreakdownItem[]>(() =>
@@ -637,25 +673,15 @@ export class HomeDashboardStore {
             ? formatMoney(this.accountSummaryBalance(), this.applicationCurrencyCode())
             : '...',
     );
-    readonly incomeTotal = computed(() =>
-        this.selectedMonthTransactions()
-            .filter((item) => isIncomeOperationTransaction(item))
-            .reduce((sum, item) => sum + Math.abs(this.convertTransactionAmount(item)), 0),
+    private readonly monthOperationAmounts = computed(() =>
+        groupTransactionAmounts(this.selectedMonthTransactions(), operationType, (transaction) =>
+            this.convertTransactionAmount(transaction),
+        ),
     );
-    readonly expenseTotal = computed(() =>
-        this.selectedMonthTransactions()
-            .filter((item) => isExpenseOperationTransaction(item))
-            .reduce((sum, item) => sum + Math.abs(this.convertTransactionAmount(item)), 0),
-    );
-    readonly analyticsIncomeTotal = computed(() =>
-        this.analyticsMonthTransactions()
-            .filter((item) => isIncomeOperationTransaction(item))
-            .reduce((sum, item) => sum + Math.abs(this.convertAnalyticsTransactionAmount(item)), 0),
-    );
-    readonly analyticsExpenseTotal = computed(() =>
-        this.analyticsMonthTransactions()
-            .filter((item) => isExpenseOperationTransaction(item))
-            .reduce((sum, item) => sum + Math.abs(this.convertAnalyticsTransactionAmount(item)), 0),
+    private readonly analyticsMonthOperationAmounts = computed(() =>
+        groupTransactionAmounts(this.analyticsMonthTransactions(), operationType, (transaction) =>
+            this.convertAnalyticsTransactionAmount(transaction),
+        ),
     );
     readonly debtSummary = computed<DebtSummary>(() => {
         const primaryAccount = this.primaryAccount();
@@ -668,27 +694,21 @@ export class HomeDashboardStore {
         );
 
         return calculateDebtSummary(debtTransactions, primaryBalance, (transaction) =>
-            this.convertTransactionAmount(transaction),
+            knownAmount(this.convertTransactionAmount(transaction)),
         );
     });
     readonly incomeVsExpense = computed<ReadonlyArray<AnalyticsStackedPoint>>(() =>
         this.monthsForSelectedYear().map((month) => {
-            const transactions = this.transactionsForMonth(month);
+            const amounts = groupTransactionAmounts(
+                this.transactionsForMonth(month),
+                operationType,
+                (transaction) => this.convertAnalyticsTransactionAmount(transaction),
+            );
 
             return {
                 label: compactMonthLabel(month),
-                income: transactions
-                    .filter((item) => isIncomeOperationTransaction(item))
-                    .reduce(
-                        (sum, item) => sum + Math.abs(this.convertAnalyticsTransactionAmount(item)),
-                        0,
-                    ),
-                expense: transactions
-                    .filter((item) => isExpenseOperationTransaction(item))
-                    .reduce(
-                        (sum, item) => sum + Math.abs(this.convertAnalyticsTransactionAmount(item)),
-                        0,
-                    ),
+                income: amounts.get('income')?.total ?? 0,
+                expense: amounts.get('expense')?.total ?? 0,
             };
         }),
     );
@@ -698,7 +718,8 @@ export class HomeDashboardStore {
                 .filter((transaction) => transaction.category.type === 'TransferIncome')
                 .reduce(
                     (sum, transaction) =>
-                        sum + Math.abs(this.convertAnalyticsTransactionAmount(transaction)),
+                        sum +
+                        Math.abs(knownAmount(this.convertAnalyticsTransactionAmount(transaction))),
                     0,
                 );
 
@@ -734,7 +755,8 @@ export class HomeDashboardStore {
                 .filter((transaction) => transaction.category.type === 'TransferExpense')
                 .reduce(
                     (sum, transaction) =>
-                        sum + Math.abs(this.convertAnalyticsTransactionAmount(transaction)),
+                        sum +
+                        Math.abs(knownAmount(this.convertAnalyticsTransactionAmount(transaction))),
                     0,
                 ),
         })),
@@ -751,14 +773,20 @@ export class HomeDashboardStore {
                 const month = apiDateMonthKey(transaction.date);
                 if (!kind || !month) return [];
                 const amount = Math.abs(this.convertAnalyticsTransactionAmount(transaction));
+                const hasConvertedAmount = Number.isFinite(amount);
                 return [
                     {
                         id: transaction.id,
                         date: transaction.date,
                         month,
                         kind,
-                        amount,
-                        amountLabel: formatMoney(amount, this.analyticsCurrencyCode()),
+                        amount: knownAmount(amount),
+                        amountLabel: hasConvertedAmount
+                            ? formatMoney(amount, this.analyticsCurrencyCode())
+                            : formatMoney(
+                                  Math.abs(transaction.amount),
+                                  transaction.account.currencyCode,
+                              ),
                         account:
                             this.accountsById().get(transaction.account.id)?.name ??
                             transaction.account.name,
@@ -771,6 +799,12 @@ export class HomeDashboardStore {
     readonly monthlyExpensesChart = computed<ReadonlyArray<AnalyticsSeriesPoint>>(() =>
         this.incomeVsExpense().map((item) => ({ label: item.label, value: item.expense })),
     );
+    readonly analyticsDailyExpenses = computed(() => {
+        const month = this.analyticsDailyExpenseMonth();
+        return buildAnalyticsDailyExpenses(month, this.transactionsForMonth(month), (transaction) =>
+            this.convertAnalyticsTransactionAmount(transaction),
+        );
+    });
     readonly balanceDynamicsChart = computed<ReadonlyArray<AnalyticsSeriesPoint>>(() =>
         this.monthsForSelectedYear().map((month) => {
             const key = monthKey(month);
@@ -842,8 +876,11 @@ export class HomeDashboardStore {
             .slice(0, 5),
     );
     readonly analyticsMetrics = computed<ReadonlyArray<AnalyticsMetricCard>>(() => {
-        const income = this.analyticsIncomeTotal();
-        const expense = this.analyticsExpenseTotal();
+        const amounts = this.analyticsMonthOperationAmounts();
+        const income = amounts.get('income')?.total ?? 0;
+        const expense = amounts.get('expense')?.total ?? 0;
+        const incomeWithoutRate = formatUnconvertedAmounts(amounts.get('income'));
+        const expenseWithoutRate = formatUnconvertedAmounts(amounts.get('expense'));
         const net = income - expense;
         const currencyCode = this.analyticsCurrencyCode();
 
@@ -852,19 +889,24 @@ export class HomeDashboardStore {
                 id: 'metric-income',
                 label: 'Доходы',
                 value: formatMoney(income, currencyCode),
-                caption: 'Поступления за выбранный период',
+                caption: incomeWithoutRate || 'Поступления за выбранный период',
             },
             {
                 id: 'metric-expense',
                 label: 'Расходы',
                 value: formatMoney(expense, currencyCode),
-                caption: 'Списания за выбранный период',
+                caption: expenseWithoutRate || 'Списания за выбранный период',
             },
             {
                 id: 'metric-net',
                 label: 'Чистый итог',
                 value: formatMoney(net, currencyCode),
-                caption: net >= 0 ? 'Период закрывается в плюс' : 'Расходы выше доходов',
+                caption:
+                    incomeWithoutRate || expenseWithoutRate
+                        ? 'Неполный итог'
+                        : net >= 0
+                          ? 'Период закрывается в плюс'
+                          : 'Расходы выше доходов',
             },
         ];
     });
@@ -888,6 +930,10 @@ export class HomeDashboardStore {
         const debtBalanceValue = hasSelectedMonthBalances
             ? formatMoney(debtSummary.balanceAfterClosing, this.applicationCurrencyCode())
             : '...';
+        const income = this.monthOperationAmounts().get('income');
+        const expense = this.monthOperationAmounts().get('expense');
+        const incomeWithoutRate = formatUnconvertedAmounts(income);
+        const expenseWithoutRate = formatUnconvertedAmounts(expense);
 
         return [
             {
@@ -915,16 +961,18 @@ export class HomeDashboardStore {
             {
                 id: 'income',
                 label: 'Доходы',
-                value: `+${formatMoney(this.incomeTotal(), this.applicationCurrencyCode())}`,
+                value: `+${formatMoney(income?.total ?? 0, this.applicationCurrencyCode())}`,
                 helper: 'За выбранный месяц',
+                helperLines: incomeWithoutRate ? ['Неполный итог', incomeWithoutRate] : undefined,
                 tone: 'positive',
                 icon: 'south_west',
             },
             {
                 id: 'expense',
                 label: 'Расходы',
-                value: `-${formatMoney(this.expenseTotal(), this.applicationCurrencyCode())}`,
+                value: `-${formatMoney(expense?.total ?? 0, this.applicationCurrencyCode())}`,
                 helper: 'За выбранный месяц',
+                helperLines: expenseWithoutRate ? ['Неполный итог', expenseWithoutRate] : undefined,
                 tone: 'negative',
                 icon: 'north_east',
             },
@@ -1039,10 +1087,6 @@ export class HomeDashboardStore {
                         }
                     };
                     this.reloadSelectedYearTransactions(persist);
-                    this.refreshApplicationExchangeRates(
-                        payload.currentUser.applicationCurrencyCode,
-                        persist,
-                    );
                     this.loadSelectedMonthBalances(persist);
                 },
                 error: (error) => {
@@ -1073,6 +1117,14 @@ export class HomeDashboardStore {
     setAnalyticsView(view: AnalyticsViewId): void {
         this.analyticsView = view;
         this.loadYearBalancesForView();
+    }
+
+    setAnalyticsDailyExpenseMonth(monthIndex: number): void {
+        if (Number.isInteger(monthIndex) && monthIndex >= 0 && monthIndex < 12) {
+            this.analyticsDailyExpenseMonth.set(
+                new Date(this.selectedMonth().getFullYear(), monthIndex, 1),
+            );
+        }
     }
 
     setSearchQuery(value: string): void {
@@ -1358,13 +1410,22 @@ export class HomeDashboardStore {
         const hasAccountPairChanged =
             previous.fromAccountId !== draft.fromAccountId ||
             previous.toAccountId !== draft.toAccountId;
-        const nextDraft = hasAccountPairChanged ? { ...draft, rate: null } : draft;
+        const nextDraft = hasAccountPairChanged
+            ? { ...draft, rate: null, rateIsInverted: undefined }
+            : draft;
 
         this.transferDraft.set(nextDraft);
 
         if (hasAccountPairChanged) {
             this.prefillTransferRate(nextDraft);
         }
+    }
+
+    updateTransferRate(rate: TransferRateDraft): void {
+        ++this.transferRateRequestId;
+        this.isTransferRateLoading.set(false);
+        this.transferRateError.set('');
+        this.transferDraft.update((draft) => ({ ...draft, ...rate }));
     }
 
     transferBetweenAccounts(): void {
@@ -1405,6 +1466,7 @@ export class HomeDashboardStore {
                     ...value,
                     amount: 0,
                     rate: null,
+                    rateIsInverted: undefined,
                     description: '',
                 }));
                 this.refreshTransactionData();
@@ -2025,13 +2087,6 @@ export class HomeDashboardStore {
         return this.homeApi.getTransactions({ ...query, page, size });
     }
 
-    private loadApplicationExchangeRates(
-        accounts: AccountResponse[],
-        applicationCurrencyCode: string,
-    ) {
-        return this.dataLoader.exchangeRates(accounts, applicationCurrencyCode);
-    }
-
     private loadAllPages<T>(
         loadPage: (page: number) => Observable<PagedResponse<T>>,
     ): Observable<T[]> {
@@ -2235,9 +2290,7 @@ export class HomeDashboardStore {
             });
     }
 
-    private reloadSelectedYearTransactions(
-        onLoaded?: (history: TransactionHistoryPayload) => void,
-    ): void {
+    private reloadSelectedYearTransactions(onLoaded?: () => void): void {
         this.errorMessage.set('');
         const requestId = ++this.selectedYearTransactionsRequestId;
         const descriptionRevision = this.descriptionRevision;
@@ -2247,7 +2300,7 @@ export class HomeDashboardStore {
             this.priorDebtTransactionResponses.set([]);
             this.areYearTransactionsStale = false;
             this.historyReady.set(true);
-            onLoaded?.({ yearTransactions: [], priorDebtTransactions: [] });
+            this.refreshHistoryExchangeRates(onLoaded);
             return;
         }
 
@@ -2277,7 +2330,7 @@ export class HomeDashboardStore {
                     );
                     this.areYearTransactionsStale = false;
                     this.historyReady.set(true);
-                    onLoaded?.({ yearTransactions, priorDebtTransactions });
+                    this.refreshHistoryExchangeRates(onLoaded);
                 },
                 error: (error) => {
                     if (requestId !== this.selectedYearTransactionsRequestId) {
@@ -2379,15 +2432,37 @@ export class HomeDashboardStore {
         this.reloadSelectedYearTransactions();
     }
 
+    private refreshHistoryExchangeRates(onLoaded?: () => void): void {
+        const currency = this.applicationCurrencyCode();
+        const rates = this.exchangeRatesByAccountId();
+        const hasNewHistoricalAccount = this.historyRateAccounts().some(
+            (account) => account.currencyCode !== currency && !rates.has(account.id),
+        );
+        if (!this.ratesReady() || hasNewHistoricalAccount) {
+            this.refreshApplicationExchangeRates(
+                this.pendingApplicationCurrencyCode ?? currency,
+                onLoaded,
+            );
+        } else {
+            onLoaded?.();
+        }
+    }
+
     private refreshApplicationExchangeRates(
         applicationCurrencyCode: string,
         onLoaded?: () => void,
     ): void {
         this.errorMessage.set('');
         this.ratesReady.set(false);
+        this.pendingApplicationCurrencyCode = applicationCurrencyCode;
         const requestId = ++this.applicationExchangeRatesRequestId;
 
-        this.loadApplicationExchangeRates(this.accountResponses(), applicationCurrencyCode)
+        this.dataLoader
+            .exchangeRates(
+                this.accountResponses(),
+                applicationCurrencyCode,
+                this.historyRateAccounts(),
+            )
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: (exchangeRatesByAccountId) => {
@@ -2396,6 +2471,7 @@ export class HomeDashboardStore {
                     }
 
                     this.setApplicationCurrency(applicationCurrencyCode);
+                    this.pendingApplicationCurrencyCode = null;
                     this.exchangeRatesByAccountId.set(exchangeRatesByAccountId);
                     this.ratesReady.set(true);
                     onLoaded?.();
@@ -2405,6 +2481,7 @@ export class HomeDashboardStore {
                         return;
                     }
 
+                    this.pendingApplicationCurrencyCode = null;
                     this.errorMessage.set(toFriendlyApiError(error, FRIENDLY_LOAD_ERROR_MESSAGE));
                 },
             });
@@ -2437,21 +2514,12 @@ export class HomeDashboardStore {
                         this.analyticsSelectedAccountId(),
                         accounts,
                     );
-                    const applicationCurrencyCode =
-                        defaultApplicationCurrencyCode ??
-                        this.resolveApplicationCurrencyCode(
-                            this.applicationCurrencyCode(),
-                            accounts,
-                        );
-
                     if (!accounts.length) {
                         return of({
                             accounts,
                             selectedAccountId,
                             accountsSelectedAccountId,
                             analyticsSelectedAccountId,
-                            applicationCurrencyCode,
-                            exchangeRatesByAccountId: new Map<string, number>(),
                             transactionPage: createEmptyTransactionPage(this.transactionPageSize()),
                             yearTransactions: [],
                             priorDebtTransactions: [],
@@ -2462,10 +2530,6 @@ export class HomeDashboardStore {
                     const balanceMonths = [this.selectedMonth()];
 
                     return forkJoin({
-                        exchangeRatesByAccountId: this.loadApplicationExchangeRates(
-                            accounts,
-                            applicationCurrencyCode,
-                        ),
                         transactions: this.loadTransactionPage(
                             this.transactionQuery(selectedAccountId),
                             this.transactionPageSize(),
@@ -2478,24 +2542,15 @@ export class HomeDashboardStore {
                               }),
                         yearBalances: this.loadMonthBalances(accounts, balanceMonths),
                     }).pipe(
-                        map(
-                            ({
-                                exchangeRatesByAccountId,
-                                transactions,
-                                transactionHistory,
-                                yearBalances,
-                            }) => ({
-                                accounts,
-                                selectedAccountId,
-                                accountsSelectedAccountId,
-                                analyticsSelectedAccountId,
-                                applicationCurrencyCode,
-                                exchangeRatesByAccountId,
-                                transactionPage: transactions,
-                                ...transactionHistory,
-                                yearBalances,
-                            }),
-                        ),
+                        map(({ transactions, transactionHistory, yearBalances }) => ({
+                            accounts,
+                            selectedAccountId,
+                            accountsSelectedAccountId,
+                            analyticsSelectedAccountId,
+                            transactionPage: transactions,
+                            ...transactionHistory,
+                            yearBalances,
+                        })),
                     );
                 }),
                 takeUntilDestroyed(this.destroyRef),
@@ -2506,8 +2561,6 @@ export class HomeDashboardStore {
                     selectedAccountId,
                     accountsSelectedAccountId,
                     analyticsSelectedAccountId,
-                    applicationCurrencyCode,
-                    exchangeRatesByAccountId,
                     transactionPage,
                     yearTransactions,
                     priorDebtTransactions,
@@ -2521,8 +2574,6 @@ export class HomeDashboardStore {
                     this.selectedAccountId.set(selectedAccountId);
                     this.accountsSelectedAccountId.set(accountsSelectedAccountId);
                     this.analyticsSelectedAccountId.set(analyticsSelectedAccountId);
-                    this.setApplicationCurrency(applicationCurrencyCode);
-                    this.exchangeRatesByAccountId.set(exchangeRatesByAccountId);
                     this.setTransactionPage(transactionPage, undefined, descriptionRevision);
                     this.yearTransactionResponses.set(
                         this.applyDescriptionEdits(yearTransactions, descriptionRevision),
@@ -2534,8 +2585,15 @@ export class HomeDashboardStore {
                     this.invalidateBalanceRequests();
                     this.yearBalanceResponses.set(yearBalances);
                     this.balancesReady.set(true);
-                    this.ratesReady.set(true);
                     if (reloadYearTransactions) this.historyReady.set(true);
+                    this.refreshApplicationExchangeRates(
+                        defaultApplicationCurrencyCode ??
+                            this.resolveApplicationCurrencyCode(
+                                this.pendingApplicationCurrencyCode ??
+                                    this.applicationCurrencyCode(),
+                                accounts,
+                            ),
+                    );
                     this.hasLoaded.set(true);
                     this.ensureDraftDefaults();
                     this.loadSelectedMonthBalances();
@@ -2889,22 +2947,27 @@ export class HomeDashboardStore {
     }
 
     private convertTransactionAmount(transaction: TransactionResponse): number {
-        return this.convertAccountAmount(transaction.account.id, transaction.amount);
+        return this.convertAccountAmount(
+            transaction.account.id,
+            transaction.amount,
+            transaction.account.currencyCode,
+        );
     }
 
     private convertAnalyticsTransactionAmount(transaction: TransactionResponse): number {
-        return this.convertAnalyticsAccountAmount(transaction.account.id, transaction.amount);
+        return this.analyticsSelectedAccountId() === 'all'
+            ? this.convertTransactionAmount(transaction)
+            : transaction.amount;
     }
 
-    private convertAccountAmount(accountId: string, amount: number): number {
-        const rate =
-            this.exchangeRatesByAccountId().get(accountId) ??
-            (this.accountResponses().find((account) => account.id === accountId)?.currencyCode ===
-            this.applicationCurrencyCode()
-                ? 1
-                : NaN);
-
-        return amount * rate;
+    private convertAccountAmount(
+        accountId: string,
+        amount: number,
+        currency = this.accountsById().get(accountId)?.currencyCode,
+    ): number {
+        return currency === this.applicationCurrencyCode()
+            ? amount
+            : amount * (this.exchangeRatesByAccountId().get(accountId) ?? NaN);
     }
 
     private convertAnalyticsAccountAmount(accountId: string, amount: number): number {
@@ -3142,6 +3205,7 @@ export class HomeDashboardStore {
             toAccountId: nextToAccountId,
             amount: transferDraft.amount,
             rate: hasTransferPairChanged ? null : transferDraft.rate,
+            rateIsInverted: hasTransferPairChanged ? undefined : transferDraft.rateIsInverted,
             description: transferDraft.description,
         };
 
@@ -3153,7 +3217,12 @@ export class HomeDashboardStore {
     }
 
     private shouldPrefillTransferRate(draft: TransferDraft): boolean {
-        return Boolean(draft.fromAccountId && draft.toAccountId && !draft.rate);
+        return Boolean(
+            draft.fromAccountId &&
+            draft.toAccountId &&
+            !draft.rate &&
+            draft.rateIsInverted === undefined,
+        );
     }
 
     private filterByQuery<T>(
@@ -3196,36 +3265,44 @@ export class HomeDashboardStore {
         });
 
         return categories
-            .map((category) => {
+            .flatMap((category) => {
                 const cells = monthKeys.map((key, index) => {
-                    const value = this.categoryMonthTotals().get(category.id + ':' + key) ?? 0;
+                    const amounts = this.categoryMonthAmounts().get(category.id + ':' + key);
+                    const value = amounts?.total ?? 0;
+                    const converted = value ? formatMoney(value, this.analyticsCurrencyCode()) : '';
+                    const unconverted = formatUnconvertedAmounts(amounts);
 
                     return {
                         label: compactMonthLabel(months[index]),
                         value,
-                        formattedValue: value
-                            ? formatMoney(value, this.analyticsCurrencyCode())
-                            : '—',
+                        formattedValue: [converted, unconverted].filter(Boolean).join(' · ') || '—',
+                        hasUnconverted: !!unconverted,
                     };
                 });
                 const totalValue = cells.reduce((sum, cell) => sum + cell.value, 0);
+                const hasUnconverted = cells.some((cell) => cell.hasUnconverted);
+                if (!totalValue && !hasUnconverted) return [];
+
                 const averageValue = this.averageActiveValue(cells.map((cell) => cell.value));
 
-                return {
-                    id: category.id,
-                    name: category.name,
-                    color: safeHexColor(category.color, CATEGORY_COLORS[0]),
-                    type,
-                    cells,
-                    totalValue,
-                    formattedTotal: formatMoney(totalValue, this.analyticsCurrencyCode()),
-                    averageValue,
-                    formattedAverage: averageValue
-                        ? formatMoney(averageValue, this.analyticsCurrencyCode())
-                        : '—',
-                };
+                return [
+                    {
+                        id: category.id,
+                        name: category.name,
+                        color: safeHexColor(category.color, CATEGORY_COLORS[0]),
+                        type,
+                        cells,
+                        totalValue,
+                        formattedTotal:
+                            formatMoney(totalValue, this.analyticsCurrencyCode()) +
+                            (hasUnconverted ? ' · неполный итог' : ''),
+                        averageValue,
+                        formattedAverage: averageValue
+                            ? formatMoney(averageValue, this.analyticsCurrencyCode())
+                            : '—',
+                    },
+                ];
             })
-            .filter((row) => row.totalValue > 0)
             .sort((left, right) => right.totalValue - left.totalValue);
     }
 
@@ -3258,7 +3335,8 @@ export class HomeDashboardStore {
                     const totals = calculateDebtTotalsUntilMonth(
                         transactions,
                         month,
-                        (transaction) => this.convertAnalyticsTransactionAmount(transaction),
+                        (transaction) =>
+                            knownAmount(this.convertAnalyticsTransactionAmount(transaction)),
                     );
                     const value = row.readValue(totals);
 

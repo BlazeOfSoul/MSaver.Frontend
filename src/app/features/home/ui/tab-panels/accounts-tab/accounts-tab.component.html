@@ -173,6 +173,7 @@
             [rateLoading]="rateLoading()"
             [saving]="saving()"
             (transferDraftChange)="transferDraftChange.emit($event)"
+            (transferRateChange)="transferRateChange.emit($event)"
             (submitTransfer)="submitTransfer.emit()"
         ></ms-account-transfer-panel>
     </article>

@@ -238,6 +238,38 @@ describe('chart-card config', () => {
         expect(config.data.datasets[0].backgroundColor).toEqual(['#23c78b', '#ff6f91']);
     });
 
+    it('places categories for the same day inside one stacked bar', () => {
+        const config = buildChartConfiguration({
+            type: 'bar',
+            stacked: true,
+            labels: ['1', '2'],
+            datasets: [
+                { label: 'Еда', data: [25, 0], color: '#23c78b' },
+                { label: 'Транспорт', data: [14, 5], color: '#4d8de2' },
+            ],
+            themeColors,
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = 320;
+        canvas.height = 240;
+        const chart = new Chart<HomeChartType, number[], string>(canvas, {
+            ...config,
+            platform: BasicPlatform,
+            options: { ...config.options, responsive: false },
+        });
+        try {
+            const food = chart.getDatasetMeta(0).data[0] as BarElement;
+            const transport = chart.getDatasetMeta(1).data[0] as BarElement;
+            const followingDay = chart.getDatasetMeta(1).data[1] as BarElement;
+
+            expect(food.x).toBe(transport.x);
+            expect(food.y).toBeCloseTo(transport.getProps(['base']).base);
+            expect(transport.x).toBeLessThan(followingDay.x);
+        } finally {
+            chart.destroy();
+        }
+    });
+
     it('builds line configuration with themed legend and truncated axis labels', () => {
         const config = buildChartConfiguration({
             type: 'line',

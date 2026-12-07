@@ -123,7 +123,34 @@
                         type="bar"
                         [labels]="monthlyExpenseLabels()"
                         [datasets]="monthlyExpenseDatasets()"
-                    ></ms-chart-card>
+                        [unit]="currencyCode()"
+                        [selectablePoints]="!!dailyExpenses()"
+                        (pointSelected)="showDailyExpenseMonth($event)"
+                    >
+                        @if (dailyExpenses()) {
+                            <ms-button
+                                chart-actions
+                                variant="neutral"
+                                appearance="outline"
+                                size="sm"
+                                [label]="dailyExpensesExpanded() ? 'Свернуть' : 'Раскрыть по дням'"
+                                [attr.aria-expanded]="dailyExpensesExpanded()"
+                                [attr.aria-controls]="
+                                    dailyExpensesExpanded() ? 'daily-expenses' : null
+                                "
+                                (onClick)="dailyExpensesExpanded.set(!dailyExpensesExpanded())"
+                            />
+                        }
+                    </ms-chart-card>
+
+                    @if (dailyExpensesExpanded() && dailyExpenses(); as expenses) {
+                        <ms-analytics-daily-expenses
+                            id="daily-expenses"
+                            [expenses]="expenses"
+                            [currency]="currencyCode()"
+                            (monthChange)="dailyExpenseMonthChange.emit($event)"
+                        />
+                    }
 
                     @if (yearBalancesReady()) {
                         <ms-chart-card

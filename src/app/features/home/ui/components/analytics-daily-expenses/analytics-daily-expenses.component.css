@@ -1,0 +1,111 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.daily-expenses {
+    display: grid;
+    gap: 1rem;
+    padding: clamp(0.9rem, 2vw, 1.25rem);
+    border: 1px solid var(--color-ms-border);
+    border-radius: 0.5rem;
+    background: var(--color-ms-surface-raised);
+    color: var(--color-ms-light);
+}
+
+.daily-expenses__header,
+.daily-expenses__details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 12rem);
+    align-items: start;
+    gap: 1rem;
+}
+
+.daily-expenses h3,
+.daily-expenses h4,
+.daily-expenses p {
+    margin: 0;
+}
+
+.daily-expenses__total {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.75rem;
+    padding-top: 0.35rem;
+}
+
+.daily-expenses__total span,
+.daily-expenses__notice,
+.daily-expenses__breakdown p {
+    color: var(--color-ms-light-dark);
+}
+
+.daily-expenses__plot {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.daily-expenses__plot ms-chart-card {
+    min-width: 39rem;
+}
+
+.daily-expenses ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.daily-expenses__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    font-size: 0.86rem;
+}
+
+.daily-expenses__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.daily-expenses__dot {
+    flex: none;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 0.16rem;
+}
+
+.daily-expenses__details {
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    border-top: 1px solid var(--color-ms-border);
+    padding-top: 0.9rem;
+}
+
+.daily-expenses__breakdown h4 {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    padding-bottom: 0.3rem;
+}
+
+.daily-expenses__breakdown li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, auto);
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0;
+    overflow-wrap: anywhere;
+}
+
+.daily-expenses__breakdown li strong {
+    text-align: right;
+}
+
+@media (max-width: 550px) {
+    .daily-expenses__header,
+    .daily-expenses__details {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

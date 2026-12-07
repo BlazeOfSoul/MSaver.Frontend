@@ -1,0 +1,98 @@
+<section class="daily-expenses" aria-labelledby="daily-expenses-heading">
+    <header class="daily-expenses__header">
+        <div>
+            <h3 id="daily-expenses-heading">Расходы по дням</h3>
+            <p class="daily-expenses__total">
+                <span>Итого за месяц</span>
+                <strong aria-live="polite">{{ formatAmount(expenses()) }}</strong>
+            </p>
+        </div>
+        <ms-select
+            label="Месяц"
+            [options]="monthOptions()"
+            [value]="monthValue()"
+            (valueChange)="selectMonth($event)"
+        />
+    </header>
+
+    @if (expenses().unconverted.size) {
+        <p class="daily-expenses__notice" role="status">
+            На графике показаны суммы с доступным курсом. Остальные расходы указаны в исходной
+            валюте.
+        </p>
+    }
+
+    @if (expenses().datasets.length) {
+        <div
+            class="daily-expenses__plot"
+            tabindex="0"
+            role="region"
+            aria-label="График расходов по дням"
+        >
+            <ms-chart-card
+                title="Расходы по дням"
+                subtitle="Дни месяца слева направо. Каждый цвет обозначает категорию."
+                type="bar"
+                [embedded]="true"
+                [stacked]="true"
+                [selectablePoints]="true"
+                [showLegend]="false"
+                [labels]="labels()"
+                [datasets]="expenses().datasets"
+                [unit]="currency()"
+                [height]="260"
+                (pointSelected)="selectChartDay($event)"
+            />
+        </div>
+        <ul class="daily-expenses__legend" aria-label="Цвета категорий">
+            @for (dataset of expenses().datasets; track $index) {
+                <li>
+                    <span
+                        class="daily-expenses__dot"
+                        [style.background-color]="dataset.color"
+                        aria-hidden="true"
+                    ></span>
+                    {{ dataset.label }}
+                </li>
+            }
+        </ul>
+    } @else if (!expenses().unconverted.size) {
+        <p class="daily-expenses__notice">За выбранный месяц расходов нет.</p>
+    }
+
+    @if (expenses().datasets.length || expenses().unconverted.size) {
+        <div class="daily-expenses__details">
+            <ms-select
+                label="День"
+                placeholder="Выбрать день"
+                [options]="dayOptions()"
+                [value]="selectedDay()"
+                (valueChange)="selectedDay.set($event)"
+            />
+            <div class="daily-expenses__breakdown" aria-live="polite">
+                @if (dayDetails(); as day) {
+                    <h4>
+                        Итого за день <strong>{{ formatAmount(day) }}</strong>
+                    </h4>
+                    @if (day.categories.length) {
+                        <ul>
+                            @for (category of day.categories; track category.id) {
+                                <li>
+                                    <span
+                                        class="daily-expenses__dot"
+                                        [style.background-color]="category.color"
+                                        aria-hidden="true"
+                                    ></span>
+                                    <span>{{ category.name }}</span>
+                                    <strong>{{ formatAmount(category) }}</strong>
+                                </li>
+                            }
+                        </ul>
+                    } @else {
+                        <p>В этот день расходов нет.</p>
+                    }
+                }
+            </div>
+        </div>
+    }
+</section>

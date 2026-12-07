@@ -9,6 +9,7 @@ import {
     effect,
     input,
     inject,
+    output,
 } from '@angular/core';
 import {
     ArcElement,
@@ -70,10 +71,14 @@ export class ChartCardComponent implements AfterViewInit, OnDestroy {
     datasets = input<ReadonlyArray<HomeChartDataset>>([]);
     height = input<number>(240);
     horizontal = input(false);
+    stacked = input(false);
+    selectablePoints = input(false);
+    showLegend = input(true);
     unit = input('');
     showValues = input(false);
     embedded = input(false);
     itemLabel = input('категории');
+    pointSelected = output<number>();
     readonly breakdown = computed(() => buildDoughnutBreakdown(this.labels(), this.datasets()));
     readonly chartData = computed(() => {
         if (this.type() !== 'doughnut' || this.datasets().length !== 1) {
@@ -105,6 +110,9 @@ export class ChartCardComponent implements AfterViewInit, OnDestroy {
             this.datasets();
             this.height();
             this.horizontal();
+            this.stacked();
+            this.selectablePoints();
+            this.showLegend();
             this.unit();
             this.theme.resolved();
 
@@ -148,6 +156,11 @@ export class ChartCardComponent implements AfterViewInit, OnDestroy {
                 datasets: this.chartData().datasets,
                 themeColors: readChartThemeColors(),
                 horizontal: this.horizontal(),
+                stacked: this.stacked(),
+                showLegend: this.showLegend(),
+                onPointSelected: this.selectablePoints()
+                    ? (index) => this.pointSelected.emit(index)
+                    : undefined,
                 unit: this.unit(),
             }),
         );

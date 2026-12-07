@@ -5,10 +5,15 @@
                 <h3>{{ title() }}</h3>
                 <p>{{ subtitle() }}</p>
             </div>
+            <ng-content select="[chart-actions]" />
         </header>
     }
 
-    <div class="chart-card__body" [style.height.px]="height()">
+    <div
+        class="chart-card__body"
+        [class.chart-card__body--selectable]="selectablePoints() && hasData"
+        [style.height.px]="height()"
+    >
         <canvas #canvas role="img" [attr.aria-label]="title() + '. ' + subtitle()"></canvas>
 
         @if (!hasData) {

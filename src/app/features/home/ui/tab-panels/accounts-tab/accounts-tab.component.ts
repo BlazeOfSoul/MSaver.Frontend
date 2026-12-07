@@ -3,7 +3,7 @@ import { FormControl } from '@angular/forms';
 import { MsSelectOption, SelectComponent } from '../../../../../shared/ui/select/select';
 import { AccountListPanelComponent } from '../../components/account-list-panel/account-list-panel.component';
 import { AccountTransferPanelComponent } from '../../components/account-transfer-panel/account-transfer-panel.component';
-import { AccountBalanceItem, TransferDraft } from '../../home-page.models';
+import { AccountBalanceItem, TransferDraft, TransferRateDraft } from '../../home-page.models';
 import { ChartCardComponent } from '../../components/chart-card/chart-card.component';
 import { AccountMonthActivity } from '../../home-account-activity';
 import { formatMoney } from '../../home-formatters';
@@ -54,6 +54,7 @@ export class AccountsTabComponent {
     saving = input(false);
 
     transferDraftChange = output<TransferDraft>();
+    transferRateChange = output<TransferRateDraft>();
     newAccountNameChange = output<string>();
     newAccountCurrencyChange = output<string>();
     newAccountInitialBalanceChange = output<number>();

@@ -97,23 +97,34 @@ export function mapCategories(
 ): CategoryBreakdownItem[] {
     const categoryType = type === 'income' ? 'Credit' : 'Debit';
     const includeDebtCategories = options.includeDebtCategories ?? true;
-    const visibleCategories = categories
-        .filter(
-            (category) =>
-                category.type === categoryType &&
-                (includeDebtCategories || !isDebtCategoryName(category.name)),
-        );
-    const totals = categoryTotals(transactions, readAmount);
-    const max = Math.max(1, ...visibleCategories.map((category) => totals.get(category.id) ?? 0));
+    const visibleCategories = categories.filter(
+        (category) =>
+            category.type === categoryType &&
+            (includeDebtCategories || !isDebtCategoryName(category.name)),
+    );
+    const amounts = groupTransactionAmounts(
+        transactions,
+        (transaction) => transaction.category.id,
+        readAmount,
+    );
+    const max = Math.max(
+        1,
+        ...visibleCategories.map((category) => amounts.get(category.id)?.total ?? 0),
+    );
 
     return visibleCategories.map((category) => {
-        const amountValue = totals.get(category.id) ?? 0;
+        const categoryAmounts = amounts.get(category.id);
+        const amountValue = categoryAmounts?.total ?? 0;
+        const unconvertedLabel = formatUnconvertedAmounts(categoryAmounts);
+        const convertedLabel = formatMoney(amountValue, currencyCode);
         const progress = Math.round((amountValue / max) * 100);
 
         return {
             id: category.id,
             name: safeText(category.name, 'Категория без названия'),
-            amount: formatMoney(amountValue, currencyCode),
+            amount: unconvertedLabel
+                ? (amountValue ? `${convertedLabel} · ` : '') + unconvertedLabel
+                : convertedLabel,
             amountValue,
             progress,
             color: safeHexColor(category.color, CATEGORY_COLORS[0]),
@@ -122,6 +133,47 @@ export function mapCategories(
             isSystem: !!category.isSystem,
         };
     });
+}
+
+interface TransactionAmounts {
+    total: number;
+    unconverted: Map<string, number>;
+}
+
+export function groupTransactionAmounts<Key>(
+    transactions: ReadonlyArray<TransactionResponse>,
+    groupBy: (transaction: TransactionResponse) => Key | null,
+    convert: (transaction: TransactionResponse) => number,
+): Map<Key, TransactionAmounts> {
+    const groups = new Map<Key, TransactionAmounts>();
+    for (const transaction of transactions) {
+        const key = groupBy(transaction);
+        if (key === null) continue;
+
+        const group = groups.get(key) ?? { total: 0, unconverted: new Map<string, number>() };
+        const amount = convert(transaction);
+        if (Number.isFinite(amount)) {
+            group.total += Math.abs(amount);
+        } else {
+            const currency = transaction.account.currencyCode;
+            group.unconverted.set(
+                currency,
+                (group.unconverted.get(currency) ?? 0) + Math.abs(transaction.amount),
+            );
+        }
+        groups.set(key, group);
+    }
+
+    return groups;
+}
+
+export function formatUnconvertedAmounts(amounts: TransactionAmounts | undefined): string {
+    if (!amounts?.unconverted.size) return '';
+
+    const values = [...amounts.unconverted].map(([currency, value]) =>
+        formatMoney(value, currency),
+    );
+    return `Без курса · ${values.join(' + ')}`;
 }
 
 export function mapTags(tags: ReadonlyArray<TagDetailsResponse>): TagGroupItem[] {
@@ -150,8 +202,10 @@ export function categoryTotals(
     const totals = new Map<string, number>();
 
     transactions.forEach((transaction) => {
+        const amount = readAmount(transaction);
+        if (!Number.isFinite(amount)) return;
         const current = totals.get(transaction.category.id) ?? 0;
-        totals.set(transaction.category.id, current + readAmount(transaction));
+        totals.set(transaction.category.id, current + amount);
     });
 
     return totals;

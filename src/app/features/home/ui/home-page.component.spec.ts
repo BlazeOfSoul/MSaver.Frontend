@@ -3281,6 +3281,51 @@ describe('HomePageComponent', () => {
         expect(fixture.componentInstance.transferDraft().rate).toBe(2.9);
     });
 
+    it('keeps a manually entered transfer rate when the automatic rate for the same pair arrives', async () => {
+        const pendingRate = new Subject<{
+            rate: number;
+            fromCurrencyCode: string;
+            toCurrencyCode: string;
+        }>();
+        homeApi.getAccounts.mockReturnValue(
+            of(
+                page([
+                    account({ id: 'byn-account', currencyCode: 'BYN', isPrimary: true }),
+                    account({ id: 'thb-account', currencyCode: 'THB', isPrimary: false }),
+                ]),
+            ),
+        );
+        homeApi.getTransferRate.mockImplementation((fromAccountId: string) =>
+            fromAccountId === 'byn-account'
+                ? pendingRate
+                : of({ rate: 0.1, fromCurrencyCode: 'THB', toCurrencyCode: 'BYN' }),
+        );
+
+        fixture = TestBed.createComponent(HomePageComponent);
+        fixture.detectChanges();
+        const component = fixture.componentInstance;
+        component.setActiveTab('accounts');
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(component.isTransferRateLoading()).toBe(true);
+
+        const rateInput = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+            'input#account-transfer-rate',
+        )!;
+        rateInput.value = '10,75';
+        rateInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+        pendingRate.next({ rate: 11, fromCurrencyCode: 'BYN', toCurrencyCode: 'THB' });
+        pendingRate.complete();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(component.transferDraft().rate).toBe(10.75);
+        expect(rateInput.value).toBe('10,75');
+        expect(component.isTransferRateLoading()).toBe(false);
+    });
+
     it('ignores stale transfer rate errors after the selected accounts change again', () => {
         const staleRate$ = new Subject<{
             rate: number;

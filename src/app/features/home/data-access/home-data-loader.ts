@@ -14,6 +14,8 @@ import {
 import { AccountResponse, MonthBalanceResponse, PagedResponse } from './home-api.models';
 import { HomeApiService } from './home-api.service';
 
+type RateAccount = Pick<AccountResponse, 'id' | 'currencyCode'>;
+
 export class ExchangeRateMap extends Map<string, number> {
     updatedAtUtc?: string;
     isStale = false;
@@ -63,12 +65,17 @@ export class HomeDataLoader {
         );
     }
 
-    exchangeRates(accounts: AccountResponse[], currency: string): Observable<ExchangeRateMap> {
+    exchangeRates(
+        accounts: AccountResponse[],
+        currency: string,
+        historicalAccounts: ReadonlyArray<RateAccount> = [],
+    ): Observable<ExchangeRateMap> {
         const target = accounts.find((account) => account.currencyCode === currency);
-        const groups = new Map<string, AccountResponse[]>();
-        for (const account of accounts) {
-            const group = groups.get(account.currencyCode) ?? [];
-            group.push(account);
+        const activeIds = new Set(accounts.map((account) => account.id));
+        const groups = new Map<string, Set<string>>();
+        for (const account of [...accounts, ...historicalAccounts]) {
+            const group = groups.get(account.currencyCode) ?? new Set<string>();
+            group.add(account.id);
             groups.set(account.currencyCode, group);
         }
         return from(groups.entries()).pipe(
@@ -80,9 +87,11 @@ export class HomeDataLoader {
                         isStale: false,
                         updatedAtUtc: undefined as string | undefined,
                     });
-                const request = target
-                    ? this.api.getTransferRate(group[0].id, target.id)
-                    : this.api.getExchangeRate(code, currency);
+                const sourceId = [...group].find((id) => activeIds.has(id));
+                const request =
+                    target && sourceId
+                        ? this.api.getTransferRate(sourceId, target.id)
+                        : this.api.getExchangeRate(code, currency);
                 return request.pipe(
                     map((response) => ({
                         group,
@@ -104,7 +113,7 @@ export class HomeDataLoader {
                 );
             }, 4),
             reduce((rates, result) => {
-                result.group.forEach((account) => rates.set(account.id, result.rate));
+                result.group.forEach((accountId) => rates.set(accountId, result.rate));
                 rates.isStale ||= result.isStale;
                 if (
                     result.updatedAtUtc &&

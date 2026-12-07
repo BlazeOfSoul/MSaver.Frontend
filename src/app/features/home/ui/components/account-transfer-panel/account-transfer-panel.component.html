@@ -87,31 +87,52 @@
         </div>
 
         @if (usesDifferentCurrencies()) {
+            @let rateCurrencies = bankRateCurrencies();
             <div class="transfer-conversion-card">
                 <div class="transfer-conversion-card__copy">
                     <span>Курс пересчёта</span>
-                    <strong>{{ bankRatePairLabel() }}</strong>
                     <small>Автоматический курс можно поправить для этого перевода.</small>
                 </div>
 
                 <div class="transfer-rate">
-                    <span class="transfer-rate__label">Курс {{ bankRatePairLabel() }}</span>
-                    <ms-input
-                        [ngModel]="displayTransferRate()"
-                        (ngModelChange)="onTransferRateInput($event)"
-                        placeholder="Например, 2.89"
-                        inputMode="decimal"
-                        type="text"
-                    ></ms-input>
-                    <span class="transfer-rate__hint">
-                        @if (rateLoading()) {
-                            Получаем актуальный курс...
-                        } @else {
-                            {{ bankRateHint() }}
-                        }
-                    </span>
-                    @if (transferRateError()) {
-                        <span class="field-error">{{ transferRateError() }}</span>
+                    <label class="transfer-rate__label" for="account-transfer-rate">
+                        Курс {{ rateCurrencies.base }} → {{ rateCurrencies.quote }}
+                    </label>
+                    <div class="transfer-rate__equation">
+                        <span>1 {{ rateCurrencies.base }} =</span>
+                        <ms-input
+                            [id]="'account-transfer-rate'"
+                            [ngModel]="displayTransferRate()"
+                            (ngModelChange)="onTransferRateInput($event)"
+                            (blurred)="onTransferRateBlur()"
+                            [invalid]="transferRateInvalid()"
+                            [describedBy]="
+                                rateLoading() || transferRateInvalid() || transferRateError()
+                                    ? 'account-transfer-rate-status'
+                                    : ''
+                            "
+                            placeholder="0,00"
+                            inputMode="decimal"
+                            type="text"
+                        ></ms-input>
+                        <span>{{ rateCurrencies.quote }}</span>
+                    </div>
+                    @if (rateLoading()) {
+                        <span
+                            id="account-transfer-rate-status"
+                            class="transfer-rate__hint"
+                            role="status"
+                        >
+                            Получаем актуальный курс…
+                        </span>
+                    } @else if (transferRateInvalid()) {
+                        <span id="account-transfer-rate-status" class="field-error">
+                            Укажите положительный курс.
+                        </span>
+                    } @else if (transferRateError()) {
+                        <span id="account-transfer-rate-status" class="field-error">{{
+                            transferRateError()
+                        }}</span>
                     }
                 </div>
             </div>

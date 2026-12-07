@@ -16,16 +16,19 @@ import {
     MS_CATEGORY_COLORS,
 } from '../../../../../shared/theme/theme-colors';
 import { AnalyticsMonthTableComponent } from '../../components/analytics-month-table/analytics-month-table.component';
+import { AnalyticsDailyExpensesComponent } from '../../components/analytics-daily-expenses/analytics-daily-expenses.component';
 import {
     AnalyticsOverviewPanelComponent,
     AnalyticsViewId,
     AnalyticsViewOption,
 } from '../../components/analytics-overview-panel/analytics-overview-panel.component';
 import { ChartCardComponent } from '../../components/chart-card/chart-card.component';
+import { Button } from '../../../../../shared/ui/button/button';
 import { MsSelectOption, SelectComponent } from '../../../../../shared/ui/select/select';
 import { TransactionResponse } from '../../../data-access/home-api.models';
 import {
     AnalyticsCategoryMonthTable,
+    AnalyticsDailyExpenses,
     HomeChartDataset,
     HomeChartType,
     AnalyticsMetricCard,
@@ -55,6 +58,8 @@ import {
     selector: 'ms-analytics-tab',
     standalone: true,
     imports: [
+        AnalyticsDailyExpensesComponent,
+        Button,
         ChartCardComponent,
         AnalyticsMonthTableComponent,
         AnalyticsOverviewPanelComponent,
@@ -80,6 +85,7 @@ export class AnalyticsTabComponent {
     expenseCategories = input.required<ReadonlyArray<CategoryBreakdownItem>>();
     incomeCategories = input.required<ReadonlyArray<CategoryBreakdownItem>>();
     monthlyExpenses = input.required<ReadonlyArray<AnalyticsSeriesPoint>>();
+    dailyExpenses = input<AnalyticsDailyExpenses | null>(null);
     balanceDynamics = input.required<ReadonlyArray<AnalyticsSeriesPoint>>();
     yearBalancesReady = input(true);
     transferIncome = input.required<ReadonlyArray<AnalyticsSeriesPoint>>();
@@ -98,7 +104,9 @@ export class AnalyticsTabComponent {
 
     accountChange = output<string>();
     viewChange = output<AnalyticsViewId>();
+    dailyExpenseMonthChange = output<number>();
     readonly activeView = signal<AnalyticsViewId>('monthly');
+    protected readonly dailyExpensesExpanded = signal(false);
     readonly selectedTagExpenseId = signal('all');
     readonly tagChartType = signal<HomeChartType>('doughnut');
     readonly tagChartLimit = signal<AnalyticsTagChartLimit>('10');
@@ -302,6 +310,11 @@ export class AnalyticsTabComponent {
     setActiveView(value: AnalyticsViewId): void {
         this.activeView.set(value);
         this.viewChange.emit(value);
+    }
+
+    protected showDailyExpenseMonth(index: number): void {
+        this.dailyExpenseMonthChange.emit(index);
+        this.dailyExpensesExpanded.set(true);
     }
 }
 

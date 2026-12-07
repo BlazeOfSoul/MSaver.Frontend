@@ -22,6 +22,9 @@ export interface ChartThemeColors {
 
 interface BuildChartConfigurationParams {
     horizontal?: boolean;
+    stacked?: boolean;
+    showLegend?: boolean;
+    onPointSelected?: (index: number) => void;
     unit?: string;
     type: HomeChartType;
     labels: ReadonlyArray<string>;
@@ -35,6 +38,9 @@ export function buildChartConfiguration({
     datasets,
     themeColors,
     horizontal = false,
+    stacked = false,
+    showLegend = true,
+    onPointSelected,
     unit = '',
 }: BuildChartConfigurationParams): ChartConfiguration<HomeChartType, number[], string> {
     const chartDatasets = datasets.map((dataset) => {
@@ -77,6 +83,12 @@ export function buildChartConfiguration({
             animation: false,
             responsive: true,
             maintainAspectRatio: false,
+            onClick: onPointSelected
+                ? (_event, elements) => {
+                      const point = elements[0];
+                      if (point) onPointSelected(point.index);
+                  }
+                : undefined,
             ...(type === 'doughnut'
                 ? {
                       cutout: '68%',
@@ -89,7 +101,7 @@ export function buildChartConfiguration({
                     : { mode: 'index', axis: horizontal ? 'y' : 'x', intersect: false },
             plugins: {
                 legend: {
-                    display: type === 'line' || datasets.length > 1,
+                    display: showLegend && (type === 'line' || datasets.length > 1),
                     labels: {
                         color: themeColors.legendText,
                         usePointStyle: true,
@@ -103,6 +115,7 @@ export function buildChartConfiguration({
                     bodyColor: themeColors.tooltipBody,
                     borderColor: themeColors.tooltipBorder,
                     borderWidth: 1,
+                    filter: stacked ? (item) => Number(item.raw) !== 0 : undefined,
                     callbacks: {
                         label: (context) =>
                             `${context.dataset.label ?? ''}: ${formatChartValue(Number(context.raw), unit)}`,
@@ -114,6 +127,7 @@ export function buildChartConfiguration({
                     ? undefined
                     : {
                           x: {
+                              stacked,
                               beginAtZero: horizontal,
                               ticks: {
                                   color: themeColors.axisText,
@@ -134,6 +148,7 @@ export function buildChartConfiguration({
                               },
                           },
                           y: {
+                              stacked,
                               beginAtZero: true,
                               ticks: {
                                   color: themeColors.axisSubtleText,

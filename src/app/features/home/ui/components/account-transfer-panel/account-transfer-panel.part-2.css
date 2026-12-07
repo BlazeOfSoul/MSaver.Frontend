@@ -48,15 +48,10 @@
     justify-items: start;
 }
 
-.transfer-conversion-card__copy strong,
 .transfer-field__label,
 .transfer-rate__label,
 .accounts-empty strong {
     color: var(--color-ms-light);
-}
-
-.transfer-conversion-card__copy strong {
-    font-size: 1rem;
 }
 
 .transfer-field,
@@ -69,6 +64,14 @@
 .transfer-rate__label {
     font-size: 0.82rem;
     font-weight: 700;
+}
+
+.transfer-rate__equation {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.4rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .transfer-rate__hint,

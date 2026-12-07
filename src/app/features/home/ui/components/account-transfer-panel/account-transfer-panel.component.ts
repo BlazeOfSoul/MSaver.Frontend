@@ -4,6 +4,7 @@ import {
     computed,
     effect,
     input,
+    linkedSignal,
     output,
     signal,
 } from '@angular/core';
@@ -11,7 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { Button } from '../../../../../shared/ui/button/button';
 import { InputComponent } from '../../../../../shared/ui/input/input';
 import { MsSelectOption, SelectComponent } from '../../../../../shared/ui/select/select';
-import { AccountBalanceItem, TransferDraft } from '../../home-page.models';
+import { AccountBalanceItem, TransferDraft, TransferRateDraft } from '../../home-page.models';
 import {
     appendTransferCurrency,
     calculateTransferReceiveAmount,
@@ -42,12 +43,22 @@ export class AccountTransferPanelComponent {
     saving = input(false);
 
     transferDraftChange = output<TransferDraft>();
+    transferRateChange = output<TransferRateDraft>();
     submitTransfer = output<void>();
 
     readonly transferAmountText = signal('0.00');
     readonly transferReceiveAmountText = signal('0.00');
     private readonly transferAmountEditing = signal(false);
     private readonly transferReceiveAmountEditing = signal(false);
+    private readonly transferRateText = linkedSignal({
+        source: this.transferDraft,
+        computation: (draft, previous): string | null =>
+            previous?.source.fromAccountId === draft.fromAccountId &&
+            previous.source.toAccountId === draft.toAccountId &&
+            draft.rateIsInverted !== undefined
+                ? previous.value
+                : null,
+    });
 
     readonly fromAccount = computed(() =>
         this.allAccounts().find((account) => account.id === this.transferDraft().fromAccountId),
@@ -72,34 +83,19 @@ export class AccountTransferPanelComponent {
             saving: this.saving(),
         });
     });
-    readonly isBankRateInverted = computed(() => {
-        const rate = this.transferDraft().rate;
-        return !!rate && rate > 0 && rate < 1;
+    private readonly isBankRateInverted = computed(() => {
+        const { rate, rateIsInverted } = this.transferDraft();
+        return rateIsInverted ?? (!!rate && rate > 0 && rate < 1);
     });
-    readonly bankRatePairLabel = computed(() => {
+    readonly bankRateCurrencies = computed(() => {
         const from = this.fromAccount()?.currencyCode ?? '';
         const to = this.toAccount()?.currencyCode ?? '';
 
-        if (!from || !to) {
-            return 'Курс';
-        }
-
-        return this.isBankRateInverted() ? `${to} → ${from}` : `${from} → ${to}`;
+        return this.isBankRateInverted() ? { base: to, quote: from } : { base: from, quote: to };
     });
-    readonly bankRateHint = computed(() => {
-        const from = this.fromAccount()?.currencyCode ?? '';
-        const to = this.toAccount()?.currencyCode ?? '';
-        const displayRate = this.displayTransferRate();
-
-        if (!from || !to || !displayRate) {
-            return 'Оставьте курс как есть или укажите свой для этой операции.';
-        }
-
-        const base = this.isBankRateInverted() ? to : from;
-        const quote = this.isBankRateInverted() ? from : to;
-
-        return `1 ${base} = ${displayRate} ${quote}`;
-    });
+    readonly transferRateInvalid = computed(
+        () => !!this.transferRateText() && this.transferDraft().rate === null,
+    );
     readonly transferReceiveAmountLabel = computed(() => {
         const amount = this.transferDraft().amount;
         const toCurrency = this.toAccount()?.currencyCode ?? '';
@@ -205,14 +201,25 @@ export class AccountTransferPanelComponent {
     }
 
     displayTransferRate(): string {
-        return displayTransferRate(this.transferDraft().rate);
+        return (
+            this.transferRateText() ??
+            displayTransferRate(this.transferDraft().rate, this.isBankRateInverted())
+        );
     }
 
-    onTransferRateInput(value: string | number): void {
-        this.transferDraftChange.emit({
-            ...this.transferDraft(),
-            rate: toTransferDraftRate(value, this.isBankRateInverted()),
+    onTransferRateInput(value: string): void {
+        const rateIsInverted = this.isBankRateInverted();
+        this.transferRateText.set(value);
+        this.transferRateChange.emit({
+            rate: toTransferDraftRate(value, rateIsInverted),
+            rateIsInverted,
         });
+    }
+
+    onTransferRateBlur(): void {
+        if (!this.transferRateInvalid()) {
+            this.transferRateText.set(null);
+        }
     }
 
     private normalizeTransferAmountInputText(value: string): string {
