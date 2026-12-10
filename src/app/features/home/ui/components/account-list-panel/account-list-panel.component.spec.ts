@@ -44,6 +44,14 @@ describe('AccountListPanelComponent', () => {
         fixture.componentRef.setInput('saving', false);
     });
 
+    function openActions(index = 0): void {
+        const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+            '[data-testid="account-actions"]',
+        );
+        buttons[index].click();
+        fixture.detectChanges();
+    }
+
     it('renders the account summary and marks negative balances', () => {
         const debtAccount = account({
             id: 'debt-account',
@@ -61,12 +69,12 @@ describe('AccountListPanelComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
         const summaryValue = host.querySelector('.accounts-summary__value');
-        const accountBalance = host.querySelector('.account-card__balance');
+        const accountBalance = host.querySelector('.account-amount');
 
         expect(host.textContent ?? '').toContain('Сводный баланс');
         expect(summaryValue?.textContent).toContain('-25,00 Br');
         expect(summaryValue?.classList.contains('accounts-summary__value--negative')).toBe(true);
-        expect(accountBalance?.classList.contains('account-card__balance--negative')).toBe(true);
+        expect(accountBalance?.classList.contains('negative')).toBe(true);
     });
 
     it('uses different empty messages for no accounts and no filtered results', () => {
@@ -83,11 +91,11 @@ describe('AccountListPanelComponent', () => {
         expect(host.textContent ?? '').not.toContain('Пока нет счетов');
     });
 
-    it('keeps the create account action in the panel header', () => {
+    it('keeps the create action alongside the summary balance', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-        const header = host.querySelector<HTMLElement>('.panel__header');
+        const header = host.querySelector<HTMLElement>('.accounts-summary');
         const createButton = header?.querySelector<HTMLElement>(
             ':scope > ms-button[data-testid="open-account-dialog"]',
         );
@@ -159,6 +167,7 @@ describe('AccountListPanelComponent', () => {
         fixture.componentInstance.renameAccount.subscribe(save);
         fixture.detectChanges();
         const host = fixture.nativeElement as HTMLElement;
+        openActions();
         host.querySelector<HTMLButtonElement>('[data-testid="rename-account"]')!.click();
         fixture.detectChanges();
         const picker = host.querySelector<HTMLInputElement>(
@@ -185,6 +194,8 @@ describe('AccountListPanelComponent', () => {
         fixture.detectChanges();
         const host = fixture.nativeElement as HTMLElement;
 
+        openActions();
+
         host.querySelector<HTMLElement>('[data-testid="delete-account"]')!.click();
         fixture.detectChanges();
         await fixture.whenStable();
@@ -198,6 +209,8 @@ describe('AccountListPanelComponent', () => {
         fixture.detectChanges();
         expect(host.querySelector('[role="dialog"]')).toBeNull();
         expect(deleted).not.toHaveBeenCalled();
+
+        openActions();
 
         host.querySelector<HTMLElement>('[data-testid="delete-account"]')!.click();
         fixture.detectChanges();
@@ -217,6 +230,7 @@ describe('AccountListPanelComponent', () => {
         fixture.componentInstance.deleteAccount.subscribe(deleted);
         fixture.detectChanges();
         const host = fixture.nativeElement as HTMLElement;
+        openActions();
         host.querySelector<HTMLElement>('[data-testid="delete-account"]')!.click();
         fixture.detectChanges();
         const backdrop = host.querySelector<HTMLElement>('.ms-modal-backdrop')!;
@@ -241,6 +255,7 @@ describe('AccountListPanelComponent', () => {
             fixture.componentInstance.deleteAccount.subscribe(deleted);
             fixture.detectChanges();
             const host = fixture.nativeElement as HTMLElement;
+            openActions();
             host.querySelector<HTMLElement>('[data-testid="delete-account"]')!.click();
             fixture.detectChanges();
             fixture.componentRef.setInput(
@@ -277,13 +292,11 @@ describe('AccountListPanelComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-        const editButtons = host.querySelectorAll<HTMLButtonElement>(
-            '[data-testid="rename-account"]',
-        );
-
-        expect(editButtons).toHaveLength(2);
-
-        editButtons[1].click();
+        openActions();
+        expect(host.querySelector('[data-testid="rename-account"]')).not.toBeNull();
+        expect(host.querySelector('[data-testid="delete-account"]')).toBeNull();
+        openActions(1);
+        host.querySelector<HTMLButtonElement>('[data-testid="rename-account"]')!.click();
         fixture.detectChanges();
 
         const input = host.querySelector<HTMLInputElement>(

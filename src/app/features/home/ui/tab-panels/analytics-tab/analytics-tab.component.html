@@ -19,12 +19,17 @@
 
         @switch (activeView()) {
             @case ('monthly') {
-                <section class="analytics-section">
-                    <div class="analytics-section__header">
-                        <span>Месячный срез</span>
-                    </div>
+                <section
+                    class="analytics-section analytics-section--monthly"
+                    role="tabpanel"
+                    id="analytics-panel-monthly"
+                    aria-labelledby="analytics-tab-monthly"
+                    tabindex="0"
+                >
+                    <h2 class="sr-only">Месячный срез</h2>
 
                     <ms-chart-card
+                        class="category-comparison"
                         title="Расходы по категориям"
                         subtitle="Структура расходов выбранного месяца."
                         type="doughnut"
@@ -34,6 +39,7 @@
                     ></ms-chart-card>
 
                     <ms-chart-card
+                        class="category-comparison"
                         title="Доходы по категориям"
                         subtitle="Структура поступлений выбранного месяца."
                         type="doughnut"
@@ -46,6 +52,7 @@
                         title="Доходы и расходы"
                         subtitle="Сравнение поступлений и списаний выбранного месяца."
                         type="bar"
+                        [requireNonzero]="true"
                         [labels]="monthlyCashFlowLabels"
                         [datasets]="monthlyCashFlowDatasets()"
                     ></ms-chart-card>
@@ -54,6 +61,7 @@
                         title="Топ расходов"
                         subtitle="Самые затратные категории выбранного месяца."
                         type="bar"
+                        [requireNonzero]="true"
                         [labels]="topExpenseLabels()"
                         [datasets]="topExpenseDatasets()"
                     ></ms-chart-card>
@@ -86,6 +94,7 @@
                             itemLabel="теги"
                             subtitle="Теги, которые собирают основные траты выбранного месяца."
                             [type]="tagChartType()"
+                            [requireNonzero]="true"
                             [labels]="tagExpenseLabels()"
                             [datasets]="tagExpenseDatasets()"
                             [unit]="currencyCode()"
@@ -96,15 +105,20 @@
             }
 
             @case ('yearly') {
-                <section class="analytics-section analytics-section--wide">
-                    <div class="analytics-section__header">
-                        <span>Годовое движение</span>
-                    </div>
+                <section
+                    class="analytics-section analytics-section--wide"
+                    role="tabpanel"
+                    id="analytics-panel-yearly"
+                    aria-labelledby="analytics-tab-yearly"
+                    tabindex="0"
+                >
+                    <h2 class="sr-only">Годовое движение</h2>
 
                     <ms-chart-card
                         title="Доходы и расходы"
                         subtitle="Сравнение денежных потоков по месяцам выбранного года."
                         type="bar"
+                        [requireNonzero]="true"
                         [labels]="incomeVsExpenseLabels()"
                         [datasets]="incomeVsExpenseDatasets()"
                     ></ms-chart-card>
@@ -113,6 +127,7 @@
                         title="Чистый денежный поток"
                         subtitle="Итоговая разница между доходами и расходами по месяцам."
                         type="line"
+                        [requireNonzero]="!annualOperationsPresent()"
                         [labels]="netCashFlowLabels()"
                         [datasets]="netCashFlowDatasets()"
                     ></ms-chart-card>
@@ -121,6 +136,7 @@
                         title="Расходы по месяцам"
                         subtitle="Динамика расходов в выбранном году."
                         type="bar"
+                        [requireNonzero]="true"
                         [labels]="monthlyExpenseLabels()"
                         [datasets]="monthlyExpenseDatasets()"
                         [unit]="currencyCode()"
@@ -174,6 +190,7 @@
                             title="Переводы выбранного счёта"
                             subtitle="Сколько поступило на выбранный счёт и сколько отправлено с него по месяцам."
                             type="bar"
+                            [requireNonzero]="true"
                             [horizontal]="true"
                             [height]="420"
                             [showValues]="true"
@@ -192,10 +209,14 @@
             }
 
             @case ('tables') {
-                <section class="analytics-section analytics-section--wide">
-                    <div class="analytics-section__header">
-                        <span>Таблицы по месяцам</span>
-                    </div>
+                <section
+                    class="analytics-section analytics-section--wide"
+                    role="tabpanel"
+                    id="analytics-panel-tables"
+                    aria-labelledby="analytics-tab-tables"
+                    tabindex="0"
+                >
+                    <h2 class="sr-only">Таблицы по месяцам</h2>
 
                     <ms-analytics-month-table
                         title="Расходы по категориям"

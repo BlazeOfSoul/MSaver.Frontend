@@ -18,29 +18,15 @@
         inset 0 1px 0 var(--color-ms-white-alpha-04);
 }
 
-.panel__header h2,
 .metric-card__value {
     margin: 0;
     color: var(--color-ms-light);
 }
 
-.panel__header p,
 .metric-card__label,
 .metric-card__caption {
     margin: 0.25rem 0 0;
     color: var(--color-ms-light-dark);
-}
-
-.analytics-toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 22rem) auto;
-    align-items: end;
-    gap: 0.75rem;
-    width: 100%;
-}
-
-.analytics-toolbar__export {
-    justify-self: start;
 }
 
 .metric-grid {

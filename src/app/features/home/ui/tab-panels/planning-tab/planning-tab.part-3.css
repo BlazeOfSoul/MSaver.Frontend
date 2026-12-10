@@ -26,21 +26,6 @@
     box-shadow: 0 28px 70px var(--color-ms-black-alpha-35);
 }
 
-.planning-confirm-dialog__icon {
-    display: grid;
-    width: 2.5rem;
-    height: 2.5rem;
-    place-items: center;
-    border-radius: 50%;
-    color: var(--color-ms-primary-soft);
-    background: var(--color-ms-primary-alpha-08);
-}
-
-.planning-confirm-dialog__icon--danger {
-    color: var(--color-ms-danger-soft);
-    background: var(--color-ms-danger-surface);
-}
-
 .planning-confirm-dialog__copy h2,
 .planning-confirm-dialog__copy p {
     margin: 0;

@@ -1,0 +1,66 @@
+.planning-hint {
+    padding: 0.7rem 0.8rem;
+    border-left: 2px solid var(--color-ms-primary);
+    color: var(--color-ms-light-dark);
+    font-size: 0.82rem;
+    background: var(--color-ms-primary-alpha-04);
+}
+
+.planning-empty {
+    display: flex;
+    min-height: 6rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 1rem;
+    border: 1px dashed var(--color-ms-border);
+    border-radius: var(--radius-ms-lg);
+    color: var(--color-ms-light-dark);
+    text-align: center;
+}
+
+.ui-plan-hidden {
+    display: none !important;
+}
+.planning-card .planning-recurring-dialog__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+}
+.planning-card__header .ui-plan-note {
+    flex-basis: 100%;
+    max-width: 62ch;
+}
+.planning-recurring-dialog__heading {
+    flex: 1 1 auto;
+}
+.planning-recurring-dialog__heading h2 {
+    font-size: clamp(1rem, 3.2vw, 1.25rem);
+}
+.ui-plan-toggle {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0 0.8rem;
+    border-radius: 0.85rem;
+    border: 1px solid var(--color-ms-border);
+    color: var(--color-ms-light);
+    background: var(--color-ms-white-alpha-04);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+.ui-plan-toggle:focus-visible {
+    outline: 2px solid currentColor;
+}
+.ui-plan-toggle span {
+    font-size: 1.1rem;
+}
+
+.planning-confirm-dialog {
+    border-radius: 1rem;
+    padding: 1.15rem;
+}

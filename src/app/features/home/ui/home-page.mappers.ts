@@ -29,7 +29,7 @@ export function mapAccount(
     account: AccountResponse,
     index: number,
     balance?: MonthBalanceResponse,
-    options: { useCurrentBalanceFallback?: boolean } = {},
+    options: { useCurrentBalanceFallback?: boolean; transferBalances?: ReadonlyMap<string, number> | null } = {},
 ): AccountBalanceItem {
     const useCurrentBalanceFallback = options.useCurrentBalanceFallback ?? true;
     const hasBalance = !!balance;
@@ -45,6 +45,9 @@ export function mapAccount(
         currencyCode,
         currencyLabel: resolveCurrencyLabel(currencyCode),
         balanceValue,
+        currentBalance: options.transferBalances === undefined
+            ? account.currentBalance
+            : options.transferBalances?.get(account.id),
         balanceLabel: canShowBalance ? formatMoney(balanceValue, currencyCode) : '...',
         monthChangeValue,
         monthChangeLabel: canShowBalance

@@ -1,133 +1,134 @@
-<section class="settings-layout">
-    <article class="panel settings-panel settings-hero">
-        <div>
-            <h2>Оформление</h2>
-            <p>Тема сохраняется на этом устройстве.</p>
-        </div>
-        <ms-select
-            label="Тема приложения"
-            [options]="themeOptions"
-            [value]="theme.selected()"
-            (valueChange)="theme.setPreference($event)"
-        />
-    </article>
-    <article class="panel settings-panel settings-hero">
-        <div>
-            <h2>Валюта приложения</h2>
-            <p>
-                Основная валюта используется для баланса, аналитики, переводов и сводных графиков.
-            </p>
-        </div>
+<section class="settings-layout dense-settings">
+    <div class="setting-preferences">
+        <article class="panel settings-panel settings-hero">
+            <div>
+                <h2>Оформление</h2>
+            </div>
+            <ms-select
+                [valueWrap]="true"
+                label="Тема приложения"
+                [options]="themeOptions"
+                [value]="theme.selected()"
+                (valueChange)="theme.setPreference($event)"
+            />
+        </article>
+        <article class="panel settings-panel settings-hero">
+            <div>
+                <h2>Валюта приложения</h2>
+                <p>Для баланса и аналитики.</p>
+            </div>
 
-        <ms-select
-            label="Валюта отображения"
-            [options]="currencyOptions()"
-            [value]="applicationCurrencyCode()"
-            [disabled]="saving()"
-            (valueChange)="updateApplicationCurrency($event)"
-        ></ms-select>
-    </article>
+            <ms-select
+                [valueWrap]="true"
+                label="Валюта отображения"
+                [options]="currencyOptions()"
+                [value]="applicationCurrencyCode()"
+                [disabled]="saving()"
+                (valueChange)="updateApplicationCurrency($event)"
+            ></ms-select>
+        </article>
 
-    <article class="panel settings-panel settings-hero">
-        <div>
-            <h2>Баланс на главной</h2>
-            <p>Выберите один счёт для верхней карточки или показывайте сумму всех счетов.</p>
-        </div>
+        <article class="panel settings-panel settings-hero">
+            <div>
+                <h2>Баланс на главной</h2>
+            </div>
 
-        <ms-select
-            label="Показывать баланс"
-            [options]="balanceDisplayOptions()"
-            [value]="balanceDisplayAccountId()"
-            [disabled]="saving()"
-            [searchable]="true"
-            searchPlaceholder="Найти счёт"
-            emptyText="Счета не найдены"
-            (valueChange)="updateBalanceDisplayAccount($event)"
-        ></ms-select>
-    </article>
+            <ms-select
+                [valueWrap]="true"
+                label="Показывать баланс"
+                [options]="balanceDisplayOptions()"
+                [value]="balanceDisplayAccountId()"
+                [disabled]="saving()"
+                [searchable]="true"
+                searchPlaceholder="Найти счёт"
+                emptyText="Счета не найдены"
+                (valueChange)="updateBalanceDisplayAccount($event)"
+            ></ms-select>
+        </article>
 
-    <article class="panel settings-panel settings-hero">
-        <div>
-            <h2>Порядок категорий</h2>
-            <p>Как сортировать категории в списках и выборе транзакций.</p>
-        </div>
+        <article class="panel settings-panel settings-hero">
+            <div>
+                <h2>Порядок категорий</h2>
+            </div>
 
-        <ms-select
-            label="Порядок категорий"
-            [options]="categorySortOptions"
-            [value]="categorySortMode()"
-            [disabled]="saving()"
-            (valueChange)="updateCategorySortMode($event)"
-        ></ms-select>
-    </article>
+            <ms-select
+                [valueWrap]="true"
+                label="Порядок категорий"
+                [options]="categorySortOptions"
+                [value]="categorySortMode()"
+                [disabled]="saving()"
+                (valueChange)="updateCategorySortMode($event)"
+            ></ms-select>
+        </article>
 
-    <article class="panel settings-panel settings-hero">
-        <div>
-            <h2>Порядок счетов</h2>
-            <p>
-                Порядок в списках и выборе операций. Настройте приоритет перетаскиванием в разделе
-                «Счета».
-            </p>
-        </div>
-        <ms-select
-            label="Порядок счетов"
-            [options]="categorySortOptions"
-            [value]="accountSortMode()"
-            [disabled]="saving()"
-            (valueChange)="updateAccountSortMode($event)"
-        />
-    </article>
+        <article class="panel settings-panel settings-hero">
+            <div>
+                <h2>Порядок счетов</h2>
+                <p>Приоритет меняется в разделе «Счета».</p>
+            </div>
+            <ms-select
+                [valueWrap]="true"
+                label="Порядок счетов"
+                [options]="categorySortOptions"
+                [value]="accountSortMode()"
+                [disabled]="saving()"
+                (valueChange)="updateAccountSortMode($event)"
+            />
+        </article>
 
-    <article class="panel settings-panel settings-hero">
-        <div>
-            <h2>Новая транзакция</h2>
-            <p>
-                Какой тип выбирать при открытии новой транзакции. Настройка сохраняется для вашего
-                профиля в этом браузере.
-            </p>
-        </div>
-        <ms-select
-            label="Тип транзакции по умолчанию"
-            [options]="transactionTypeOptions"
-            [value]="defaultTransactionType()"
-            (valueChange)="updateDefaultTransactionType($event)"
-        />
-    </article>
+        <article class="panel settings-panel settings-hero">
+            <div>
+                <h2>Новая транзакция</h2>
+                <p>Тип по умолчанию.</p>
+            </div>
+            <ms-select
+                [valueWrap]="true"
+                label="Тип транзакции по умолчанию"
+                [options]="transactionTypeOptions"
+                [value]="defaultTransactionType()"
+                (valueChange)="updateDefaultTransactionType($event)"
+            />
+        </article>
 
-    <article class="panel settings-panel settings-hero">
-        <div>
-            <h2>Уведомления</h2>
-            <p>Напоминания о плановых операциях в этом браузере.</p>
+        <article class="panel settings-panel settings-hero">
+            <div>
+                <h2>Уведомления</h2>
+                <p>Напоминания о плановых операциях в этом браузере.</p>
 
-            @if (notificationMessage()) {
-                <p class="notification-message" role="status" aria-live="polite">
-                    {{ notificationMessage() }}
-                </p>
-            } @else if (notificationStatus() === 'denied') {
-                <p class="notification-message">
-                    Заблокированы браузером. Измените разрешение для сайта в настройках браузера.
-                </p>
-            } @else if (notificationStatus() === 'unsupported') {
-                <p class="notification-message">Этот браузер не поддерживает PWA-уведомления.</p>
-            }
-        </div>
+                @if (notificationMessage()) {
+                    <p class="notification-message" role="status" aria-live="polite">
+                        {{ notificationMessage() }}
+                    </p>
+                } @else if (notificationStatus() === 'denied') {
+                    <p class="notification-message">
+                        Заблокированы браузером. Измените разрешение для сайта в настройках
+                        браузера.
+                    </p>
+                } @else if (notificationStatus() === 'unsupported') {
+                    <p class="notification-message">
+                        Этот браузер не поддерживает PWA-уведомления.
+                    </p>
+                }
+            </div>
 
-        <ms-button
-            [variant]="notificationsEnabled() ? 'neutral' : 'primary'"
-            appearance="outline"
-            size="sm"
-            [fullWidth]="true"
-            [loading]="notificationLoading()"
-            [disabled]="notificationActionDisabled()"
-            (onClick)="toggleNotifications()"
-        >
-            {{
-                notificationsEnabled()
-                    ? 'Отключить на этом устройстве'
-                    : 'Включить на этом устройстве'
-            }}
-        </ms-button>
-    </article>
+            <ms-button
+                [variant]="notificationsEnabled() ? 'neutral' : 'primary'"
+                appearance="outline"
+                size="sm"
+                [fullWidth]="true"
+                [loading]="notificationLoading()"
+                [disabled]="notificationActionDisabled()"
+                [attr.aria-label]="
+                    notificationsEnabled()
+                        ? 'Отключить на этом устройстве'
+                        : 'Включить на этом устройстве'
+                "
+                (onClick)="toggleNotifications()"
+            >
+                {{ notificationsEnabled() ? 'Отключить' : 'Включить' }}
+            </ms-button>
+        </article>
+    </div>
     <ms-sessions-panel />
     <ms-developer-diary />
 </section>

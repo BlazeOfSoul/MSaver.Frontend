@@ -37,6 +37,23 @@ describe('AnalyticsTabComponent', () => {
         fixture.componentRef.setInput('transactions', []);
     });
 
+    it('associates the selected analytics tab with its panel when switching by keyboard', () => {
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const active = () =>
+            host.querySelector<HTMLButtonElement>('.analytics-view-tabs [aria-selected="true"]')!;
+        for (const id of ['monthly', 'yearly', 'tables']) {
+            const tab = active();
+            const panel = host.querySelector<HTMLElement>('[role="tabpanel"]')!;
+            expect(tab.id).toBe('analytics-tab-' + id);
+            expect(tab.getAttribute('aria-controls')).toBe(panel.id);
+            expect(panel.getAttribute('aria-labelledby')).toBe(tab.id);
+            tab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+            fixture.detectChanges();
+        }
+        expect(active().id).toBe('analytics-tab-monthly');
+    });
+
     it('uses concise singular labels for month and year view tabs', () => {
         expect(component.analyticsViews.map((view) => view.label)).toEqual([
             'Месяц',

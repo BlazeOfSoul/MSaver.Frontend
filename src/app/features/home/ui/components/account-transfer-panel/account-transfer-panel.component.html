@@ -1,153 +1,217 @@
 @if (accountOptions().length > 1) {
     <div class="transfer-form">
-        <div class="transfer-flow">
-            <section class="transfer-panel transfer-panel--from" aria-label="Списание">
-                <div class="transfer-panel__heading">
-                    <span class="material-symbols-outlined" aria-hidden="true">call_made</span>
-                    <div>
-                        <strong>К списанию</strong>
-                        <small>Счёт и сумма, которые уменьшатся</small>
-                    </div>
+        <ng-template #balancePreview let-balance let-side="side">
+            <dl
+                class="exchange-balance"
+                [attr.data-balance-side]="side"
+                aria-label="Остаток на счёте"
+            >
+                <div>
+                    <dt>Сейчас</dt>
+                    <dd data-balance-before>{{ balance.before }}</dd>
                 </div>
-
+                <div>
+                    <dt>После</dt>
+                    <dd
+                        data-balance-after
+                        [attr.aria-label]="
+                            balance.after === null ? 'Остаток пока недоступен' : null
+                        "
+                    >
+                        {{ balance.after ?? '—' }}
+                    </dd>
+                </div>
+            </dl>
+        </ng-template>
+        <div class="exchange-route">
+            <section class="exchange-leg exchange-leg--out" aria-label="Списание">
                 <ms-select
-                    label="Счёт списания"
+                    label="Откуда"
                     [options]="accountOptions()"
+                    [valueWrap]="true"
                     [value]="transferDraft().fromAccountId"
-                    (valueChange)="
-                        transferDraftChange.emit({
-                            ...transferDraft(),
-                            fromAccountId: $event,
-                        })
-                    "
-                ></ms-select>
-
-                <div
-                    class="transfer-field transfer-field--amount transfer-amount-card transfer-amount-card--withdraw"
-                >
-                    <span class="transfer-amount-card__label">Будет списано</span>
-                    <ms-input
-                        [ngModel]="transferAmountText()"
-                        (focused)="onTransferAmountFocus()"
-                        (blurred)="onTransferAmountBlur()"
-                        (ngModelChange)="onTransferAmountInput($event)"
-                        placeholder="0.00"
-                        inputMode="decimal"
-                        type="text"
-                    ></ms-input>
-                    <small>{{ fromAccount()?.currencyCode || 'Валюта списания' }}</small>
-                </div>
-            </section>
-
-            <div class="transfer-direction" aria-hidden="true">
-                <span class="material-symbols-outlined">arrow_forward</span>
-            </div>
-
-            <section class="transfer-panel transfer-panel--to" aria-label="Зачисление">
-                <div class="transfer-panel__heading">
-                    <span class="material-symbols-outlined" aria-hidden="true">
-                        call_received
+                    [searchable]="accountOptions().length > 5"
+                    searchPlaceholder="Найти счёт"
+                    [disabled]="saving()"
+                    (valueChange)="selectTransferAccount('fromAccountId', $event)"
+                />
+                <label class="exchange-money"
+                    ><span class="exchange-money__label"
+                        ><span class="material-symbols-outlined" aria-hidden="true">north_east</span
+                        >Списать</span
+                    >
+                    <span class="exchange-money__entry">
+                        <input
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                            [disabled]="saving()"
+                            [value]="transferAmountText().replace('.', ',')"
+                            (focus)="onTransferAmountFocus()"
+                            (blur)="onTransferAmountBlur()"
+                            (input)="onTransferAmountInput($any($event.target).value)"
+                            placeholder="0,00"
+                        />
+                        <b>{{ fromAccount()?.currencyCode }}</b>
                     </span>
-                    <div>
-                        <strong>К зачислению</strong>
-                        <small>Счёт, который получит деньги</small>
-                    </div>
-                </div>
+                </label>
 
+                @if (fromBalance(); as balance) {
+                    <ng-container
+                        [ngTemplateOutlet]="balancePreview"
+                        [ngTemplateOutletContext]="{ $implicit: balance, side: 'from' }"
+                    />
+                }
+            </section>
+            <button
+                type="button"
+                class="exchange-swap"
+                [class.exchange-swap--reversed]="swapReversed()"
+                title="Поменять счета местами"
+                aria-label="Поменять счета местами"
+                [disabled]="saving() || !fromAccount() || !toAccount()"
+                (click)="swapTransferAccounts()"
+            >
+                <svg
+                    class="exchange-swap-mark"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                >
+                    <path class="swap-out" d="M4 7.5h15.5m-4-3.8 4 3.8-4 3.8" />
+                    <path class="swap-in" d="M20 16.5H4.5m4-3.8-4 3.8 4 3.8" />
+                </svg>
+            </button>
+            <section class="exchange-leg exchange-leg--in" aria-label="Зачисление">
                 <ms-select
-                    label="Счёт зачисления"
+                    label="Куда"
                     [options]="accountOptions()"
+                    [valueWrap]="true"
                     [value]="transferDraft().toAccountId"
-                    (valueChange)="
-                        transferDraftChange.emit({
-                            ...transferDraft(),
-                            toAccountId: $event,
-                        })
-                    "
-                ></ms-select>
+                    [searchable]="accountOptions().length > 5"
+                    searchPlaceholder="Найти счёт"
+                    [disabled]="saving()"
+                    (valueChange)="selectTransferAccount('toAccountId', $event)"
+                />
+                <label class="exchange-money"
+                    ><span class="exchange-money__label"
+                        ><span class="material-symbols-outlined" aria-hidden="true">south_west</span
+                        >Зачислить</span
+                    >
+                    <span class="exchange-money__entry">
+                        <input
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                            [disabled]="saving()"
+                            [value]="transferReceiveAmountText().replace('.', ',')"
+                            (focus)="onTransferReceiveAmountFocus()"
+                            (blur)="onTransferReceiveAmountBlur()"
+                            (input)="onTransferReceiveAmountInput($any($event.target).value)"
+                            placeholder="0,00"
+                        />
+                        <b>{{ toAccount()?.currencyCode }}</b>
+                    </span>
+                </label>
 
-                <div class="transfer-field transfer-amount-card transfer-amount-card--deposit">
-                    <span class="transfer-amount-card__label">Будет зачислено</span>
-                    <ms-input
-                        [ngModel]="transferReceiveAmountText()"
-                        (focused)="onTransferReceiveAmountFocus()"
-                        (blurred)="onTransferReceiveAmountBlur()"
-                        (ngModelChange)="onTransferReceiveAmountInput($event)"
-                        placeholder="0.00"
-                        inputMode="decimal"
-                        type="text"
-                    ></ms-input>
-                    @if (usesDifferentCurrencies()) {
-                        <small>{{ toAccount()?.currencyCode }} · пересчёт по курсу ниже.</small>
-                    } @else {
-                        <small>Валюта совпадает, сумма не меняется.</small>
-                    }
-                </div>
+                @if (toBalance(); as balance) {
+                    <ng-container
+                        [ngTemplateOutlet]="balancePreview"
+                        [ngTemplateOutletContext]="{ $implicit: balance, side: 'to' }"
+                    />
+                }
             </section>
         </div>
 
-        @if (usesDifferentCurrencies()) {
-            @let rateCurrencies = bankRateCurrencies();
-            <div class="transfer-conversion-card">
-                <div class="transfer-conversion-card__copy">
-                    <span>Курс пересчёта</span>
-                    <small>Автоматический курс можно поправить для этого перевода.</small>
-                </div>
+        <span class="exchange-sr-status" role="status"
+            >Списание — {{ fromAccount()?.name }}. Зачисление — {{ toAccount()?.name }}.</span
+        >
 
-                <div class="transfer-rate">
-                    <label class="transfer-rate__label" for="account-transfer-rate">
-                        Курс {{ rateCurrencies.base }} → {{ rateCurrencies.quote }}
-                    </label>
-                    <div class="transfer-rate__equation">
-                        <span>1 {{ rateCurrencies.base }} =</span>
-                        <ms-input
-                            [id]="'account-transfer-rate'"
-                            [ngModel]="displayTransferRate()"
-                            (ngModelChange)="onTransferRateInput($event)"
-                            (blurred)="onTransferRateBlur()"
-                            [invalid]="transferRateInvalid()"
-                            [describedBy]="
-                                rateLoading() || transferRateInvalid() || transferRateError()
-                                    ? 'account-transfer-rate-status'
-                                    : ''
-                            "
-                            placeholder="0,00"
-                            inputMode="decimal"
-                            type="text"
-                        ></ms-input>
-                        <span>{{ rateCurrencies.quote }}</span>
-                    </div>
-                    @if (rateLoading()) {
-                        <span
-                            id="account-transfer-rate-status"
-                            class="transfer-rate__hint"
-                            role="status"
+        <div class="exchange-details" [class.exchange-details--rate]="usesDifferentCurrencies()">
+            @if (usesDifferentCurrencies()) {
+                @let rateCurrencies = bankRateCurrencies();
+                <div class="transfer-conversion-card">
+                    <div class="transfer-rate">
+                        <label
+                            class="transfer-rate__label"
+                            for="account-transfer-rate"
+                            title="Курс подставляется автоматически. Его можно изменить для этого перевода."
                         >
-                            Получаем актуальный курс…
-                        </span>
-                    } @else if (transferRateInvalid()) {
-                        <span id="account-transfer-rate-status" class="field-error">
-                            Укажите положительный курс.
-                        </span>
-                    } @else if (transferRateError()) {
-                        <span id="account-transfer-rate-status" class="field-error">{{
-                            transferRateError()
-                        }}</span>
-                    }
-                </div>
-            </div>
-        }
+                            Курс обмена
+                        </label>
+                        <div class="transfer-rate__equation">
+                            <label
+                                class="exchange-rate-hit"
+                                for="account-transfer-rate"
+                                aria-hidden="true"
+                            ></label>
 
-        <div class="transfer-field transfer-description">
-            <span class="transfer-field__label">Комментарий</span>
-            <ms-input
-                [ngModel]="transferDraft().description"
-                (ngModelChange)="
-                    transferDraftChange.emit({ ...transferDraft(), description: $event })
-                "
-                placeholder="Необязательно"
-                type="text"
-            ></ms-input>
+                            <span>1 {{ rateCurrencies.base }} =</span>
+                            <ms-input
+                                class="exchange-rate-input"
+                                [style.--rate-characters]="displayTransferRate().length || 4"
+                                [id]="'account-transfer-rate'"
+                                [ngModel]="displayTransferRate()"
+                                (ngModelChange)="onTransferRateInput($event)"
+                                (blurred)="onTransferRateBlur()"
+                                [invalid]="transferRateInvalid()"
+                                [describedBy]="
+                                    rateLoading() || transferRateInvalid() || transferRateError() || invalidCredit()
+                                        ? 'account-transfer-rate-status'
+                                        : 'account-transfer-rate-help'
+                                "
+                                placeholder="0,00"
+                                inputMode="decimal"
+                                type="text"
+                            ></ms-input>
+                            <span>{{ rateCurrencies.quote }}</span>
+                        </div>
+                        @if (rateLoading()) {
+                            <span
+                                id="account-transfer-rate-status"
+                                class="transfer-rate__hint"
+                                role="status"
+                            >
+                                Получаем актуальный курс…
+                            </span>
+                        } @else if (transferRateInvalid()) {
+                            <span id="account-transfer-rate-status" class="field-error">
+                                Укажите положительный курс.
+                            </span>
+                        } @else if (transferRateError()) {
+                            <span id="account-transfer-rate-status" class="field-error">{{
+                                transferRateError()
+                            }}</span>
+                        } @else if (invalidCredit()) {
+                            <span id="account-transfer-rate-status" class="field-error">
+                                Проверьте сумму и курс: зачисление должно быть не меньше 0,01 {{ toAccount()?.currencyCode }}.
+                            </span>
+                        } @else {
+                            <small id="account-transfer-rate-help" class="exchange-rate-hint"
+                                >Можно изменить для этого перевода</small
+                            >
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="transfer-field transfer-description">
+                <label class="transfer-field__label" for="account-transfer-note">Комментарий</label>
+
+                <ms-input
+                    [id]="'account-transfer-note'"
+                    [ngModel]="transferDraft().description"
+                    (ngModelChange)="
+                        transferDraftChange.emit({ ...transferDraft(), description: $event })
+                    "
+                    placeholder="Необязательно"
+                    type="text"
+                ></ms-input>
+            </div>
         </div>
     </div>
 } @else {
@@ -162,12 +226,15 @@
     </div>
 }
 
-<ms-button
-    variant="primary"
-    [fullWidth]="true"
-    [loading]="saving()"
-    [disabled]="!canSubmitTransfer()"
-    (onClick)="submitTransfer.emit()"
->
-    Перевести
-</ms-button>
+@if (accountOptions().length > 1) {
+    <ms-button
+        variant="primary"
+        appearance="quiet-outline"
+        class="exchange-submit"
+        [loading]="saving()"
+        [disabled]="!canSubmitTransfer()"
+        (onClick)="submitTransfer.emit()"
+    >
+        Перевести
+    </ms-button>
+}

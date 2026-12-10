@@ -1,18 +1,35 @@
-<nav class="tab-bar" role="tablist" aria-label="Основные разделы">
+<button
+    class="ui-burger"
+    #menuToggle
+    type="button"
+    aria-controls="ms-main-navigation"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-label]="expanded() ? 'Свернуть меню разделов' : 'Развернуть меню разделов'"
+    [attr.title]="expanded() ? 'Свернуть меню' : 'Развернуть меню'"
+    (click)="toggleDrawer()"
+>
+    <span class="ui-burger-glyph" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="ui-burger-text">{{ expanded() ? 'Разделы' : 'Меню' }}</span>
+</button>
+<nav id="ms-main-navigation" class="tab-bar" role="tablist" aria-label="Основные разделы">
     @for (tab of tabs(); track tab.id; let tabIndex = $index) {
         <ms-button
             appearance="tab"
             variant="neutral"
             role="tab"
             [active]="tab.id === activeTab()"
-            [tabindex]="tab.id === activeTab() ? 0 : -1"
+            [tabindex]="
+                tab.id === activeTab() || (activeTab() === 'settings' && tabIndex === 0) ? 0 : -1
+            "
             [attr.id]="'home-tab-' + tab.id"
+            [attr.aria-label]="tab.label"
+            [attr.title]="tab.label"
             [attr.aria-controls]="'home-panel-' + tab.id"
             [attr.aria-selected]="tab.id === activeTab()"
             (onClick)="tabChange.emit(tab.id)"
             (keydown)="onTabKeydown($event, tabIndex)"
         >
-            <span class="material-symbols-outlined">{{ tab.icon }}</span>
+            <span class="material-symbols-outlined" aria-hidden="true">{{ tab.icon }}</span>
             <span class="tab-bar__label">{{ tab.label }}</span>
         </ms-button>
     }

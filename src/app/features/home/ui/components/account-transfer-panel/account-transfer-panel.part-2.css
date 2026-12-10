@@ -1,160 +1,42 @@
-.transfer-amount-card--withdraw {
-    border: 1px solid color-mix(in oklab, var(--color-ms-danger), transparent 76%);
-    background: color-mix(in oklab, var(--color-ms-danger), transparent 92%);
+.exchange-swap {
+    --swap-start: var(--outgoing);
+    --swap-end: var(--incoming);
+    --swap-angle: 0deg;
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+    background: linear-gradient(var(--color-ms-surface-raised), var(--color-ms-surface)) padding-box,
+        linear-gradient(calc(100deg + var(--swap-angle)), var(--swap-start), var(--swap-end)) border-box;
 }
-
-.transfer-amount-card--deposit {
-    border: 1px solid color-mix(in oklab, var(--color-ms-primary), transparent 78%);
-    background: color-mix(in oklab, var(--color-ms-primary), transparent 92%);
-}
-
-.transfer-amount-card__label,
-.transfer-conversion-card__copy span {
-    color: var(--color-ms-light-dark);
-    font-size: 0.76rem;
-    font-weight: 800;
-    letter-spacing: 0;
-    text-transform: uppercase;
-}
-
-.transfer-amount-card--withdraw .transfer-amount-card__label {
-    color: color-mix(in oklab, var(--color-ms-danger), white 20%);
-}
-
-.transfer-amount-card--deposit .transfer-amount-card__label {
-    color: color-mix(in oklab, var(--color-ms-primary), white 20%);
-}
-
-.transfer-conversion-card {
-    display: grid;
-    gap: 0.75rem;
-    align-items: center;
-    padding: 0.9rem;
-    border: 1px solid color-mix(in oklab, var(--color-ms-warning), transparent 78%);
-    border-radius: 0.5rem;
-    background:
-        linear-gradient(
-            135deg,
-            color-mix(in oklab, var(--color-ms-warning), transparent 90%),
-            transparent 65%
-        ),
-        var(--color-ms-white-alpha-025);
-}
-
-.transfer-conversion-card__copy {
-    display: grid;
-    gap: 0.25rem;
-    align-content: center;
-    justify-items: start;
-}
-
-.transfer-field__label,
-.transfer-rate__label,
-.accounts-empty strong {
-    color: var(--color-ms-light);
-}
-
-.transfer-field,
-.transfer-rate,
-.accounts-empty {
-    gap: 0.4rem;
-}
-
-.transfer-field__label,
-.transfer-rate__label {
-    font-size: 0.82rem;
-    font-weight: 700;
-}
-
-.transfer-rate__equation {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.4rem;
+.exchange-swap--reversed { --swap-start: var(--incoming); --swap-end: var(--outgoing); }
+.exchange-swap-mark { width: 24px; height: 24px; transform: rotate(var(--swap-angle)); transition: transform .23s ease; }
+.exchange-swap--reversed .exchange-swap-mark { transform: rotate(calc(var(--swap-angle) + 180deg)); }
+.exchange-swap-mark .swap-out { stroke: var(--outgoing); }
+.exchange-swap-mark .swap-in { stroke: var(--incoming); }
+.exchange-swap:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-ms-light-dark) 17%, transparent); }
+.exchange-swap:focus-visible { outline: 2px solid var(--color-ms-light-dark); outline-offset: 3px; }
+.exchange-swap:disabled { opacity: .5; cursor: default; }
+.exchange-balance {
+    display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .4rem .8rem; margin: 0; padding: .55rem .1rem 0;
+    border-top: 1px solid color-mix(in srgb, var(--leg-color) 20%, var(--color-ms-border));
     font-variant-numeric: tabular-nums;
 }
-
-.transfer-rate__hint,
-.field-error {
-    font-size: 0.8rem;
-    line-height: 1.35;
+.exchange-balance div { min-width: 0; }
+.exchange-balance dt { color: var(--color-ms-light-dark); font-size: .75rem; line-height: 1.35; }
+.exchange-balance dd {
+    margin: .1rem 0 0; overflow-wrap: anywhere; font-size: .88rem; line-height: 1.35; color: var(--color-ms-light);
 }
-
-.transfer-rate__hint {
-    color: var(--color-ms-light-dark);
-}
-
-.field-error {
-    margin: 0;
-    color: var(--color-ms-danger);
-}
-
-.accounts-empty {
-    display: grid;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    justify-items: center;
-    padding: 1rem 0.75rem;
-    border-radius: 0.5rem;
-    text-align: center;
-    background: var(--color-ms-white-alpha-025);
-}
-
-.accounts-empty__icon {
-    display: grid;
-    width: 2.75rem;
-    height: 2.75rem;
-    place-items: center;
-    border: 1px solid color-mix(in oklab, var(--color-ms-primary), transparent 68%);
-    border-radius: 0.65rem;
-    color: color-mix(in oklab, var(--color-ms-primary), white 18%);
-    background: color-mix(in oklab, var(--color-ms-primary), transparent 88%);
-}
-
-.accounts-empty__icon .material-symbols-outlined {
-    font-size: 1.35rem;
-    line-height: 1;
-}
-
-.accounts-empty__copy {
-    display: grid;
-    width: 100%;
-    max-width: 24rem;
-    min-width: 0;
-    gap: 0.3rem;
-    justify-items: center;
-}
-
-.accounts-empty__copy strong {
-    max-width: 20rem;
-    font-size: 0.86rem;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-    text-wrap: balance;
-}
-
-.accounts-empty p {
-    width: 100%;
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
-@media (min-width: 900px) {
-    .transfer-flow {
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    }
-
-    .transfer-direction {
-        align-self: center;
-    }
-
-    .transfer-direction .material-symbols-outlined {
-        transform: none;
-    }
-
-    .transfer-conversion-card {
-        grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
-    }
+.exchange-balance [data-balance-after] { font-weight: 650; color: color-mix(in srgb, var(--leg-color) 27%, var(--color-ms-light)); }
+@media (prefers-reduced-motion: reduce) { .exchange-swap-mark { transition: none; } }
+@media (max-width: 660px) { .exchange-swap { --swap-angle: 90deg; justify-self: center; margin-block: .625rem; } }
+@container transfer-layout (max-width: 36rem) {
+    .exchange-balance { margin-top: .16rem; padding: .75rem .12rem .15rem; column-gap: .75rem; }
+    .exchange-balance dt { font-size: .8rem; }
+    .exchange-balance dd { font-size: .95rem; margin-top: .22rem; }
 }

@@ -1,1 +1,53 @@
-/* Design-system button styles are centralized in src/styles.css. */
+:host(.ms-btn.ms-btn-quiet-outline) {
+    --action-ink: color-mix(in oklab, var(--color-ms-primary) 52%, var(--color-ms-light));
+    --action-stroke: color-mix(in oklab, var(--color-ms-primary) 43%, var(--color-ms-border));
+    color: var(--action-ink);
+    background: transparent;
+    border: 1px solid var(--action-stroke);
+    border-radius: 0.64rem;
+    box-shadow: none;
+    text-shadow: none;
+    backdrop-filter: none;
+    transition:
+        background-color 0.16s ease,
+        border-color 0.16s ease,
+        transform 0.16s ease;
+}
+:host(.ms-btn-quiet-outline.ms-btn-danger) {
+    --action-ink: var(--color-ms-danger-soft);
+    --action-stroke: color-mix(in oklab, var(--color-ms-danger) 42%, var(--color-ms-border));
+}
+:host(.ms-btn.ms-btn-quiet-outline)::after {
+    display: none;
+}
+@media (hover: hover) {
+    :host(.ms-btn.ms-btn-quiet-outline):hover {
+        color: var(--action-ink);
+        background: color-mix(in oklab, var(--action-ink) 8%, transparent);
+        border-color: var(--action-ink);
+        box-shadow: none;
+        transform: translateY(-1px);
+    }
+}
+:host(.ms-btn.ms-btn-quiet-outline):active {
+    transform: translateY(0);
+}
+:host(.ms-btn.ms-btn-quiet-outline):focus-visible {
+    outline: 2px solid var(--action-ink);
+    outline-offset: 2px;
+}
+:host(.ms-btn-quiet-outline.ms-btn-disabled) {
+    color: var(--color-ms-light-dark);
+    border-color: var(--color-ms-border);
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    :host(.ms-btn.ms-btn-quiet-outline) {
+        transition: none;
+    }
+    :host(.ms-btn.ms-btn-quiet-outline):hover {
+        transform: none;
+    }
+}

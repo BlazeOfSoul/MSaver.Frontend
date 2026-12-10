@@ -82,7 +82,7 @@ describe('TransactionJournalComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
         const rows = Array.from(host.querySelectorAll<HTMLTableRowElement>('tbody tr'));
-        const firstCategory = rows[0].querySelector<HTMLElement>('.transaction-category');
+        const firstCategory = rows[0].querySelector<HTMLElement>('.compact-category');
 
         expect(rows).toHaveLength(3);
         expect(rows[0].textContent ?? '').toContain('Salary');
@@ -108,7 +108,9 @@ describe('TransactionJournalComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
 
-        host.querySelector<HTMLButtonElement>('[data-testid="edit-transaction"]')?.click();
+        host.querySelector<HTMLButtonElement>('.compact-trigger')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('[data-testid="edit-transaction"]')!.click();
         host.querySelector<HTMLButtonElement>('[data-testid="delete-transaction"]')?.click();
 
         expect(editSpy).toHaveBeenCalledWith(editable);

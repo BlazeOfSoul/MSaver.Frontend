@@ -1,26 +1,28 @@
 <article class="panel">
-    <div class="panel__header">
-        <div>
-            <h2>Финансовая аналитика</h2>
-            <p>Понятные графики для контроля доходов, расходов и баланса.</p>
-        </div>
-    </div>
+    <h2 class="sr-only">Финансовая аналитика</h2>
 
-    <div class="analytics-toolbar">
+    <div class="analytics-toolbar analytics-account-filter" data-ui-analytics-account>
         <ms-select
             [options]="accountOptions()"
             [value]="selectedAccountId()"
+            placeholder="Счёт для аналитики"
             (valueChange)="accountChange.emit($event)"
         ></ms-select>
         <ms-button
             class="analytics-toolbar__export"
+            data-ui-analytics-export
+            title="Экспорт CSV"
+            aria-label="Экспорт CSV"
+            appearance="quiet-outline"
             variant="primary"
             [disabled]="exportDisabled()"
             [loading]="exportLoading()"
             (onClick)="exportRequested.emit()"
         >
             <span class="material-symbols-outlined" aria-hidden="true">download</span>
-            Экспорт CSV
+            <span class="analytics-export-label"
+                ><span class="ui-export-verb">Экспорт </span>CSV</span
+            >
         </ms-button>
     </div>
 
@@ -34,17 +36,13 @@
         }
     </div>
 
-    <nav class="analytics-view-tabs" aria-label="Разделы аналитики">
-        @for (view of views(); track view.id) {
-            <ms-button
-                appearance="tab"
-                variant="neutral"
-                [active]="activeView() === view.id"
-                (onClick)="viewChange.emit(view.id)"
-            >
-                <span class="material-symbols-outlined" aria-hidden="true">{{ view.icon }}</span>
-                <span>{{ view.label }}</span>
-            </ms-button>
-        }
-    </nav>
+    <ms-section-tabs
+        class="analytics-view-tabs"
+        data-ui-analytics-viewbar
+        aria-label="Разделы аналитики"
+        prefix="analytics"
+        [options]="views()"
+        [selected]="activeView()"
+        (selectedChange)="viewChange.emit($event)"
+    />
 </article>

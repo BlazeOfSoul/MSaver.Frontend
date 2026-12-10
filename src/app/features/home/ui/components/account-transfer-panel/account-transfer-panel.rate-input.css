@@ -1,0 +1,64 @@
+.exchange-rate-input {
+    --rate-space: .85rem;
+    position: relative;
+    flex: 0 1 auto;
+    min-width: 3.2rem;
+    width: max(3.2rem, calc(var(--rate-characters, 4) * .68em + var(--rate-space)));
+    font: inherit;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+.exchange-rate-input:focus-within { --rate-space: 2.5rem; }
+:host ::ng-deep .transfer-rate .exchange-rate-input .ms-input-shell {
+    min-height: var(--transfer-height);
+    border: 0;
+    border-bottom: 1px solid var(--color-ms-border-strong);
+    border-radius: .22rem .22rem 0 0;
+    background: transparent;
+    box-shadow: none;
+}
+:host ::ng-deep .transfer-rate .exchange-rate-input .ms-input-shell:focus-within {
+    border-color: var(--color-ms-light-dark);
+    background: var(--color-ms-surface-raised);
+    box-shadow: inset 0 0 0 1px var(--color-ms-light-dark);
+}
+:host ::ng-deep .transfer-rate .exchange-rate-input .ms-input-shell.invalid { border-color: var(--color-ms-danger); }
+:host ::ng-deep .transfer-rate .exchange-rate-input input,
+:host ::ng-deep .transfer-rate .exchange-rate-input input.has-right-action {
+    min-width: 0;
+    min-height: calc(var(--transfer-height) - 2px);
+    padding-inline: .3rem;
+    color: var(--formula-ink);
+    font-size: 1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+:host ::ng-deep .transfer-rate .exchange-rate-input:focus-within input.has-right-action { padding-right: 1.96rem; }
+:host ::ng-deep .transfer-rate .exchange-rate-input .ms-input-action {
+    right: .2rem;
+    width: 1.55rem;
+    height: 1.55rem;
+    opacity: 0;
+    pointer-events: none;
+}
+:host ::ng-deep .transfer-rate .exchange-rate-input:focus-within .ms-input-action { opacity: 1; pointer-events: auto; }
+@container transfer-layout (max-width: 43.99rem) {
+    :host ::ng-deep .transfer-rate .exchange-rate-input .ms-input-shell:not(.invalid) {
+        border-block: 0;
+        border-color: transparent;
+        background: transparent;
+        box-shadow: none;
+        backdrop-filter: none;
+    }
+    :host ::ng-deep .transfer-rate .exchange-rate-input input,
+    :host ::ng-deep .transfer-rate .exchange-rate-input input.has-right-action { min-height: 44px; }
+}
+@container transfer-layout (min-width: 44rem) {
+    :host ::ng-deep .transfer-rate .exchange-rate-input .ms-input-shell,
+    :host ::ng-deep .transfer-rate .exchange-rate-input input {
+        height: 24px;
+        min-height: 24px;
+    }
+    :host ::ng-deep .transfer-rate .exchange-rate-input .ms-input-action { width: 22px; height: 22px; }
+}

@@ -18,10 +18,10 @@ describe('Main summary cards styles', () => {
         expect(valueRule).toContain('white-space: normal');
         expect(valueRule).toContain('overflow-wrap: anywhere');
         expect(extractRule(styles, '.summary-card')).toContain(
-            'grid-template-columns: auto minmax(0, 1fr)',
+            'grid-template-columns: minmax(0, 1fr)',
         );
         expect(extractRule(styles, '.summary-grid')).toContain(
-            'grid-template-columns: minmax(0, 1fr)',
+            'grid-template-columns: repeat(2, minmax(0, 1fr))',
         );
     });
 

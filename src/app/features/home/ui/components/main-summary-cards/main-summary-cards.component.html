@@ -1,7 +1,7 @@
 <section class="summary-grid" aria-label="Ключевые показатели">
     @for (card of cards(); track card.id) {
         <article class="summary-card" [attr.data-tone]="card.tone">
-            <div class="summary-card__icon">
+            <div class="summary-card__icon" aria-hidden="true">
                 <span class="material-symbols-outlined">{{ card.icon }}</span>
             </div>
 

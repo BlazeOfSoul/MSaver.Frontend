@@ -38,11 +38,15 @@ describe('TagGroupCardComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
+        const summary = host.querySelector<HTMLButtonElement>('.tag-summary')!;
+        expect(summary.getAttribute('aria-expanded')).toBe('false');
+        summary.click();
+        fixture.detectChanges();
         const card = host.querySelector<HTMLElement>('.tag-group-card');
         const category = host.querySelector<HTMLElement>('.tag-category-pill');
 
         expect(card?.style.getPropertyValue('--tag-color')).toBe('#67a6c1');
-        expect(host.textContent).toContain('# Home');
+        expect(summary.querySelector('strong')?.textContent).toContain('Home');
         expect(host.textContent).toContain('Категории в теге · 1');
         expect(category?.style.getPropertyValue('--category-color')).toBe('#c77dff');
         expect(category?.textContent).toContain('Internet');
@@ -59,6 +63,10 @@ describe('TagGroupCardComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
+        const summary = host.querySelector<HTMLButtonElement>('.tag-summary')!;
+        expect(summary.getAttribute('aria-expanded')).toBe('false');
+        summary.click();
+        fixture.detectChanges();
 
         host.querySelector<HTMLButtonElement>('[data-testid="delete-tag"]')?.click();
         component.onAssignCategory('');
@@ -74,10 +82,44 @@ describe('TagGroupCardComponent', () => {
         });
     });
 
+    it('offers tag deletion in the expanded heading and keeps the category actions separate', () => {
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const summary = host.querySelector<HTMLButtonElement>('.tag-summary')!;
+        const deletion = () =>
+            host.querySelector<HTMLElement>('.tag-heading [data-testid="delete-tag"]');
+        const requested = vi.fn();
+        component.deleteTag.subscribe(requested);
+
+        expect(deletion()).toBeNull();
+        summary.click();
+        fixture.detectChanges();
+        expect(deletion()?.getAttribute('aria-label')).toBe('Удалить тег «Home»');
+        expect(summary.contains(deletion())).toBe(false);
+        expect(host.querySelector('.tag-members [data-testid="delete-tag"]')).toBeNull();
+
+        fixture.componentRef.setInput('saving', true);
+        fixture.detectChanges();
+        deletion()!.click();
+        expect(requested).not.toHaveBeenCalled();
+        fixture.componentRef.setInput('saving', false);
+        fixture.detectChanges();
+        deletion()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        expect(requested).toHaveBeenCalledExactlyOnceWith('home-tag');
+
+        summary.click();
+        fixture.detectChanges();
+        expect(deletion()).toBeNull();
+    });
+
     it('renders category assignment as a searchable dropdown', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
+        const summary = host.querySelector<HTMLButtonElement>('.tag-summary')!;
+        expect(summary.getAttribute('aria-expanded')).toBe('false');
+        summary.click();
+        fixture.detectChanges();
         const select = host.querySelector<HTMLElement>('ms-select');
 
         select?.querySelector<HTMLButtonElement>('.ms-select__trigger')?.click();
@@ -96,6 +138,10 @@ describe('TagGroupCardComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
+        const summary = host.querySelector<HTMLButtonElement>('.tag-summary')!;
+        expect(summary.getAttribute('aria-expanded')).toBe('false');
+        summary.click();
+        fixture.detectChanges();
 
         host.querySelector<HTMLButtonElement>('.ms-select__trigger')?.click();
         fixture.detectChanges();
@@ -127,6 +173,10 @@ describe('TagGroupCardComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
+        const summary = host.querySelector<HTMLButtonElement>('.tag-summary')!;
+        expect(summary.getAttribute('aria-expanded')).toBe('false');
+        summary.click();
+        fixture.detectChanges();
 
         expect(host.textContent).toContain('Все доступные категории уже в этом теге.');
         expect(host.textContent).toContain('В этом теге пока нет категорий.');

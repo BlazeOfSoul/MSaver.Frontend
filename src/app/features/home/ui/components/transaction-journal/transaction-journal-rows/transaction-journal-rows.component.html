@@ -1,77 +1,97 @@
 @for (item of transactions(); track item.id) {
-    <tr>
-        <td data-label="Дата">
-            <span class="transaction-date">{{ item.dateTimeLabel }}</span>
-        </td>
-        <td data-label="Операция">
-            <div class="transaction-name">
-                <span class="transaction-name__icon" [attr.data-tone]="item.tone">
-                    <span class="material-symbols-outlined">
-                        {{ item.tone === 'income' ? 'south_west' : 'north_east' }}
-                    </span>
+    <tr class="compact-operation">
+        <td colspan="6">
+            <button
+                type="button"
+                class="compact-trigger"
+                [attr.aria-expanded]="expandedId() === item.id"
+                [attr.aria-controls]="expandedId() === item.id ? 'jr-details-' + item.id : null"
+                (click)="toggleDetails(item.id)"
+            >
+                <span class="compact-date">
+                    <span class="compact-date-long">{{ item.dateTimeLabel }}</span>
+                    <span class="compact-date-short">{{ shortDate(item.dateTimeLabel) }}</span>
                 </span>
-                <div>
-                    <strong>{{ item.category }}</strong>
-                    @if (item.description) {
-                        <span class="transaction-name__description">{{ item.description }}</span>
+                <strong class="compact-name" [class.compact-name--fallback]="!item.description">{{
+                    item.description || item.category
+                }}</strong>
+                <span class="compact-category" [style.--category-color]="item.categoryColor">
+                    <i aria-hidden="true"></i>
+                    <span [class.compact-only-wide]="!item.description">{{ item.category }}</span>
+                    @if (!item.description) {
+                        <span class="compact-only-small">{{ item.accountName }}</span>
+                    }
+                </span>
+                <span class="compact-account">{{ item.accountName }}</span>
+                <strong class="compact-amount" [attr.data-tone]="item.tone">{{
+                    item.amountLabel
+                }}</strong>
+                <span class="material-symbols-outlined compact-arrow" aria-hidden="true"
+                    >expand_more</span
+                >
+            </button>
+            @if (expandedId() === item.id) {
+                <div class="compact-details" [id]="'jr-details-' + item.id">
+                    <div class="detail-facts">
+                        <span class="detail-fact">
+                            <span class="material-symbols-outlined" aria-hidden="true"
+                                >account_balance_wallet</span
+                            >
+                            <span><span class="fact-label">Счёт</span>{{ item.accountName }}</span>
+                        </span>
+                        <span class="detail-fact">
+                            <span class="material-symbols-outlined" aria-hidden="true"
+                                >schedule</span
+                            >
+                            <span class="compact-detail-date"
+                                ><span class="fact-label">Дата и время</span
+                                >{{ item.dateTimeLabel }}</span
+                            >
+                        </span>
+                    </div>
+                    @if (isTransactionEditable(item)) {
+                        <div class="compact-actions">
+                            <ms-button
+                                appearance="quiet-outline"
+                                variant="primary"
+                                size="sm"
+                                data-testid="edit-transaction"
+                                [disabled]="saving()"
+                                (onClick)="editTransaction.emit(item)"
+                                aria-label="Редактировать транзакцию"
+                            >
+                                <span class="material-symbols-outlined" aria-hidden="true"
+                                    >edit</span
+                                >
+                                <span>Изменить</span>
+                            </ms-button>
+                            <ms-button
+                                appearance="quiet-outline"
+                                variant="danger"
+                                size="sm"
+                                data-testid="delete-transaction"
+                                [disabled]="saving()"
+                                (onClick)="deleteTransaction.emit(item.id)"
+                                aria-label="Удалить транзакцию"
+                            >
+                                <span class="material-symbols-outlined" aria-hidden="true"
+                                    >delete</span
+                                >
+                                <span>Удалить</span>
+                            </ms-button>
+                        </div>
+                    }
+                    @if (item.categoryDebtBadge || item.categoryDetail) {
+                        <p class="detail-debt">
+                            {{ item.categoryDebtBadge }}
+                            @if (item.categoryDebtBadge && item.categoryDetail) {
+                                ·
+                            }
+                            {{ item.categoryDetail }}
+                        </p>
                     }
                 </div>
-            </div>
-        </td>
-        <td data-label="Категория">
-            <span class="transaction-category" [style.--category-color]="item.categoryColor">
-                <span>{{ item.category }}</span>
-                @if (item.categoryDebtBadge) {
-                    <span class="transaction-category__badge">{{ item.categoryDebtBadge }}</span>
-                }
-            </span>
-            @if (item.categoryDetail) {
-                <span class="transaction-category-helper">{{ item.categoryDetail }}</span>
             }
-        </td>
-        <td data-label="Счёт">{{ item.accountName }}</td>
-        <td data-label="Сумма" class="transactions-table__amount">
-            <strong [attr.data-tone]="item.tone">{{ item.amountLabel }}</strong>
-        </td>
-        <td
-            data-label="Действия"
-            class="transactions-table__actions transactions-table__actions--inline"
-            [class.transactions-table__actions--with-edit]="isTransactionEditable(item)"
-            [class.transactions-table__actions--split]="!isTransactionEditable(item)"
-        >
-            <div class="transaction-actions">
-                @if (isTransactionEditable(item)) {
-                    <ms-button
-                        appearance="ghost"
-                        variant="neutral"
-                        size="sm"
-                        class="transaction-action-button transaction-edit-action transaction-edit-action--readable"
-                        data-testid="edit-transaction"
-                        [disabled]="saving()"
-                        (onClick)="editTransaction.emit(item)"
-                        aria-label="Редактировать транзакцию"
-                    >
-                        <span class="material-symbols-outlined">edit</span>
-                        <span class="transaction-edit-action__label">Изменить</span>
-                    </ms-button>
-                }
-
-                @if (canDeleteTransaction(item)) {
-                    <ms-button
-                        appearance="ghost"
-                        variant="danger"
-                        size="sm"
-                        class="transaction-action-button transaction-delete-action transaction-delete-action--readable"
-                        data-testid="delete-transaction"
-                        [disabled]="saving()"
-                        (onClick)="deleteTransaction.emit(item.id)"
-                        aria-label="Удалить транзакцию"
-                    >
-                        <span class="material-symbols-outlined">delete</span>
-                        <span class="transaction-delete-action__label">Удалить</span>
-                    </ms-button>
-                }
-            </div>
         </td>
     </tr>
 }

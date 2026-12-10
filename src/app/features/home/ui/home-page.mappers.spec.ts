@@ -121,6 +121,17 @@ describe('home page mappers', () => {
         expect(mapped.map((category) => category.id)).toEqual(['food']);
     });
 
+    it('keeps the spendable balance for transfers while a past month is selected', () => {
+        const account = createAccount({ currentBalance: 105.75 });
+        const snapshot = mapAccount(account, 0, {
+            accountId: account.id, accountName: account.name, currencyCode: account.currencyCode,
+            year: 2026, month: 4, openingBalance: 25, monthChange: 5, closingBalance: 30,
+        });
+
+        expect(snapshot.balanceValue).toBe(30);
+        expect(snapshot.currentBalance).toBe(105.75);
+    });
+
     it('falls back from unsafe account colors returned by the backend', () => {
         const mapped = mapAccount(createAccount({ color: 'url(https://example.test/tracker)' }), 1);
 

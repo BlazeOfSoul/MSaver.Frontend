@@ -2,6 +2,8 @@ import {
     ChangeDetectionStrategy,
     Component,
     ElementRef,
+    viewChild,
+    signal,
     inject,
     input,
     output,
@@ -11,6 +13,7 @@ import { HomeTabId, HomeTabItem } from '../../home-page.models';
 
 @Component({
     selector: 'ms-main-tab-bar',
+    host: { '[class.ui-drawer-open]': 'expanded()', '(keydown.escape)': 'collapseDrawer()' },
     standalone: true,
     imports: [Button],
     templateUrl: './main-tab-bar.component.html',
@@ -19,6 +22,21 @@ import { HomeTabId, HomeTabItem } from '../../home-page.models';
 })
 export class MainTabBarComponent {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+    protected readonly expanded = signal(true);
+    private readonly menuToggle = viewChild.required<ElementRef<HTMLButtonElement>>('menuToggle');
+
+    toggleDrawer(): void {
+        this.expanded.update((open) => !open);
+    }
+
+    collapseDrawer(): void {
+        const button = this.menuToggle().nativeElement;
+        if (this.expanded() && button.getClientRects().length) {
+            this.expanded.set(false);
+            button.focus({ preventScroll: true });
+        }
+    }
 
     tabs = input.required<ReadonlyArray<HomeTabItem>>();
     activeTab = input.required<HomeTabId>();

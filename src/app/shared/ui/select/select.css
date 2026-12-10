@@ -9,7 +9,7 @@
 
 .ms-select {
     display: grid;
-    gap: 0.4rem;
+    gap: var(--select-gap, 0.4rem);
     min-width: 0;
     max-width: 100%;
 }
@@ -61,15 +61,15 @@
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    min-height: 52px;
+    min-height: var(--input-height, 52px);
     align-items: center;
     justify-content: space-between;
-    padding: 0 3rem 0 1rem;
+    padding: var(--select-padding, 0 3rem 0 1rem);
     border: 0;
     color: var(--color-ms-light);
     background: transparent;
     outline: 0;
-    font-size: 1rem;
+    font-size: var(--control-type, 1rem);
     text-align: left;
     cursor: pointer;
 }
@@ -97,7 +97,6 @@
 }
 
 .ms-select__dot {
-    --option-color: var(--color-ms-primary);
     flex: 0 0 auto;
     width: 0.58rem;
     height: 0.58rem;
@@ -108,7 +107,7 @@
 
 .ms-select__icon {
     position: absolute;
-    right: 0.875rem;
+    right: var(--select-icon-inset, 0.875rem);
     top: 50%;
     transform: translateY(-50%);
     color: var(--color-ms-white-alpha-55);
@@ -122,15 +121,15 @@
 
 @media (max-width: 480px) {
     .ms-select__trigger {
-        min-height: 50px;
+        min-height: var(--input-height, 50px);
         font-size: 1rem;
     }
 }
 
 :host(.ms-select-host--wrap-value) .ms-select__trigger {
-    min-height: 56px;
+    min-height: var(--input-height, 56px);
     height: auto;
-    padding-block: 0.65rem;
+    padding-block: var(--select-wrap-padding, 0.65rem);
 }
 
 :host(.ms-select-host--wrap-value) .ms-select__value {

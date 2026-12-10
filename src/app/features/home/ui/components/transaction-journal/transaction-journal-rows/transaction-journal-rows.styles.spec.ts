@@ -13,26 +13,12 @@ describe('Transaction journal row mobile styles', () => {
     );
 
     it('stretches readable row action buttons across the mobile card', () => {
-        const actionsRule = extractLastRule(mobileStyles, '.transactions-table__actions');
-        const withEditRule = extractLastRule(
-            mobileStyles,
-            '.transactions-table__actions.transactions-table__actions--with-edit',
-        );
-        const actionButtonRule = extractLastRule(
-            mobileStyles,
-            '.transactions-table__actions .transaction-action-button',
-        );
-        const iconRule = extractLastRule(
-            mobileStyles,
-            '.transaction-action-button .material-symbols-outlined',
-        );
-
-        expect(actionsRule).toContain('display: grid');
-        expect(actionsRule).toContain('padding-left: 0');
-        expect(withEditRule).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+        const actionsRule = extractLastRule(mobileStyles, '.compact-details .compact-actions');
+        const actionButtonRule = extractLastRule(mobileStyles, '.compact-actions ms-button');
+        expect(actionsRule).toContain('repeat(2, minmax(0, 1fr))');
+        expect(actionsRule).toContain('width: 100%');
         expect(actionButtonRule).toContain('width: 100%');
         expect(actionButtonRule).toContain('min-width: 0');
-        expect(iconRule).toContain('flex: 0 0 auto');
     });
 
     function extractLastRule(styles: string, selector: string): string {

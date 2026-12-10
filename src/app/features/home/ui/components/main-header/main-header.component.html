@@ -1,21 +1,17 @@
 <header class="main-header">
     <div class="main-header__top">
-        <div class="main-header__brand">
-            <div class="brand-mark">
-                <img src="/images/msaver-logo.png" alt="MSaver" width="54" height="54" />
-            </div>
-
-            <div class="brand-copy">
-                <span class="brand-name">MSaver</span>
-                <span class="brand-caption">
-                    @if (userName()) {
-                        Добрый день, {{ userName() }}
-                    } @else {
-                        Добрый день
-                    }
-                </span>
-            </div>
-        </div>
+        <button
+            type="button"
+            class="main-header__brand"
+            aria-label="MSaver, на главную"
+            [attr.title]="userName() || null"
+            (click)="home.emit()"
+        >
+            <span class="brand-mark"
+                ><img src="/images/msaver-logo.png" alt="" width="38" height="38"
+            /></span>
+            <span class="brand-name">MSaver</span>
+        </button>
 
         <div class="main-header__actions">
             <ms-button
@@ -26,7 +22,7 @@
                 (onClick)="settings.emit()"
                 aria-label="Настройки"
             >
-                <span class="material-symbols-outlined">settings</span>
+                <span class="material-symbols-outlined" aria-hidden="true">settings</span>
             </ms-button>
 
             <ms-button
@@ -38,7 +34,7 @@
                 (onClick)="logout.emit()"
                 aria-label="Выйти"
             >
-                <span class="material-symbols-outlined">logout</span>
+                <span class="material-symbols-outlined" aria-hidden="true">logout</span>
                 <span class="logout-button__label">Выйти</span>
             </ms-button>
         </div>
@@ -53,7 +49,7 @@
                 (onClick)="previousMonth.emit()"
                 aria-label="Предыдущий месяц"
             >
-                <span class="material-symbols-outlined">chevron_left</span>
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
             </ms-button>
 
             <div class="period-copy">
@@ -67,18 +63,34 @@
                 (onClick)="nextMonth.emit()"
                 aria-label="Следующий месяц"
             >
-                <span class="material-symbols-outlined">chevron_right</span>
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
             </ms-button>
         </div>
 
         <ms-button
             class="add-transaction-button"
+            appearance="quiet-outline"
             variant="primary"
             (onClick)="addTransaction.emit()"
             aria-label="Добавить транзакцию"
         >
-            <span class="material-symbols-outlined">add</span>
-            Добавить транзакцию
+            <svg
+                class="transaction-plus"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                focusable="false"
+            >
+                <path
+                    d="M12 3v18M3 12h18"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                />
+            </svg>
+            <span class="transaction-add-label">Добавить транзакцию</span>
         </ms-button>
     </div>
 </header>

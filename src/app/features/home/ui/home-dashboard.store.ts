@@ -91,7 +91,7 @@ import {
     getMonthBalanceCacheKey,
     mergeMonthBalanceCache,
 } from './home-balance-cache.utils';
-import { isPositiveFiniteAmount } from './home-amount.utils';
+import { calculateTransferReceiveAmount, isPositiveFiniteAmount } from './home-amount.utils';
 import { calculateAccountMonthActivity } from './home-account-activity';
 import {
     readDefaultTransactionType,
@@ -398,6 +398,10 @@ export class HomeDashboardStore {
     private yearBalanceRequestId = 0;
     private selectedMonthBalanceRequestId = 0;
     private accountDataRequestId = 0;
+    private balanceReadVersion = 0;
+    private balanceReadPending = false;
+    // Undefined uses the initial account snapshot. Null means a monetary change invalidated it.
+    private readonly transferBalances = signal<ReadonlyMap<string, number> | null | undefined>(undefined);
     private applicationExchangeRatesRequestId = 0;
     private pendingApplicationCurrencyCode: string | null = null;
     private categoryReloadRequestId = 0;
@@ -439,7 +443,7 @@ export class HomeDashboardStore {
                 { ...account, isPrimary: isPrimaryAccountResponse(account) },
                 index,
                 this.selectedMonthBalanceByAccountId().get(account.id),
-                { useCurrentBalanceFallback: !this.hasLoaded() },
+                { useCurrentBalanceFallback: !this.hasLoaded(), transferBalances: this.transferBalances() },
             ),
         ),
     );
@@ -1106,6 +1110,7 @@ export class HomeDashboardStore {
     setActiveTab(tab: HomeTabId): void {
         if (tab !== 'analytics') this.analyticsView = 'monthly';
         this.activeTab.set(tab);
+        this.refreshVisibleTransferBalances();
         if (tab === 'overview' && this.journalNeedsRefresh) this.reloadCurrentTransactionPage();
         this.loadCategoriesForTab(tab);
         this.loadTagDetailsForTab(tab);
@@ -1444,7 +1449,7 @@ export class HomeDashboardStore {
         }
 
         const usesSameCurrency = fromAccount.currencyCode === toAccount.currencyCode;
-        if (!usesSameCurrency && (!draft.rate || draft.rate <= 0)) {
+        if (calculateTransferReceiveAmount(draft.amount, usesSameCurrency ? 1 : (draft.rate ?? 0)) <= 0) {
             return;
         }
 
@@ -1971,7 +1976,18 @@ export class HomeDashboardStore {
     }
 
     private loadAccounts() {
-        return this.loadAllPages<AccountResponse>((page) => this.homeApi.getAccounts({ page }));
+        const version = ++this.balanceReadVersion;
+        this.balanceReadPending = true;
+        return this.loadAllPages<AccountResponse>((page) => this.homeApi.getAccounts({ page })).pipe(
+            tap(accounts => {
+                if (version === this.balanceReadVersion) {
+                    this.transferBalances.set(new Map(accounts.map(a => [a.id, a.currentBalance])));
+                }
+            }),
+            finalize(() => {
+                if (version === this.balanceReadVersion) this.balanceReadPending = false;
+            }),
+        );
     }
 
     private loadCategories(forceReload = false): Observable<CategoryResponse[]> {
@@ -2132,6 +2148,9 @@ export class HomeDashboardStore {
     }
 
     private clearPayload(): void {
+        ++this.balanceReadVersion;
+        this.balanceReadPending = false;
+        this.transferBalances.set(undefined);
         this.accountResponses.set([]);
         this.categoryResponses.set([]);
         this.categoryPriorityIds.set([]);
@@ -2398,11 +2417,28 @@ export class HomeDashboardStore {
     }
 
     private refreshTransactionData(): void {
+        ++this.balanceReadVersion;
+        this.balanceReadPending = false;
+        this.transferBalances.set(null);
+        this.refreshVisibleTransferBalances();
         this.reloadCurrentTransactionPage();
         this.reloadSelectedYearTransactions();
         this.invalidateBalanceRequests();
         this.yearBalanceResponses.set([]);
         this.loadSelectedMonthBalances();
+    }
+
+    private refreshVisibleTransferBalances(): void {
+        if (this.activeTab() !== 'accounts' || this.transferBalances() !== null || this.balanceReadPending) return;
+        const accounts = this.loadAccounts();
+        const version = this.balanceReadVersion;
+        accounts.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            error: error => {
+                if (version === this.balanceReadVersion) {
+                    this.errorMessage.set(toFriendlyApiError(error, 'Не удалось обновить остатки счетов.'));
+                }
+            },
+        });
     }
 
     private refreshPeriodData(): void {

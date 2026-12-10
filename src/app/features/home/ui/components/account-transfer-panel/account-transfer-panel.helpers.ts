@@ -1,9 +1,12 @@
 import { TransferDraft } from '../../home-page.models';
+import { calculateTransferReceiveAmount } from '../../home-amount.utils';
+
+export { calculateTransferReceiveAmount } from '../../home-amount.utils';
 import {
-    appendMoneyInputCurrency,
     formatMoneyInputAmount,
     normalizeMoneyInputText,
     parseMoneyInputAmount,
+    parseNonnegativeDecimal,
     roundMoneyInputAmount,
 } from '../../../../../shared/utils/money-input.utils';
 
@@ -35,27 +38,30 @@ export function normalizeTransferMoneyInputText(
 }
 
 export function parseTransferRateInput(value: string | number): number {
-    const normalized = normalizeNumericInput(value);
-    const parsed = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized) ? Number(normalized) : 0;
-    const rounded = roundTo(parsed, RATE_FRACTION_DIGITS);
+    const rounded = roundTo(parseNonnegativeDecimal(value), RATE_FRACTION_DIGITS);
 
     return Number.isFinite(rounded) ? rounded : 0;
 }
 
-function formatTransferRate(value: number): string {
+function formatTransferRate(value: number, minimumFractionDigits: number): string {
     return Number.isFinite(value)
         ? value.toLocaleString('ru-RU', {
+              minimumFractionDigits,
               maximumFractionDigits: RATE_FRACTION_DIGITS,
           })
         : '';
 }
 
-export function displayTransferRate(rate: number | null, inverted: boolean): string {
+export function displayTransferRate(
+    rate: number | null,
+    inverted: boolean,
+    minimumFractionDigits = 0,
+): string {
     if (!rate || rate <= 0) {
         return '';
     }
 
-    return formatTransferRate(inverted ? 1 / rate : rate);
+    return formatTransferRate(inverted ? 1 / rate : rate, minimumFractionDigits);
 }
 
 export function toTransferDraftRate(
@@ -77,17 +83,6 @@ export function transferReceiveRate(usesDifferentCurrencies: boolean, rate: numb
     return usesDifferentCurrencies ? (rate ?? 0) : 1;
 }
 
-export function calculateTransferReceiveAmount(
-    withdrawAmount: number,
-    receiveRate: number,
-): number {
-    if (!withdrawAmount || withdrawAmount <= 0 || receiveRate <= 0) {
-        return 0;
-    }
-
-    return roundMoneyInputAmount(withdrawAmount * receiveRate);
-}
-
 export function calculateTransferWithdrawAmount(
     receiveAmount: number,
     receiveRate: number,
@@ -106,19 +101,11 @@ export function canSubmitAccountTransfer(options: CanSubmitAccountTransferOption
 
     return (
         accountOptionCount > 1 &&
-        draft.amount > 0 &&
+        calculateTransferReceiveAmount(draft.amount, transferReceiveRate(usesDifferentCurrencies, draft.rate)) > 0 &&
         draft.fromAccountId !== draft.toAccountId &&
         hasRequiredRate &&
         !saving
     );
-}
-
-export function appendTransferCurrency(value: string, currencyCode: string): string {
-    return appendMoneyInputCurrency(value, currencyCode);
-}
-
-function normalizeNumericInput(value: string | number): string {
-    return `${value ?? ''}`.replace(',', '.').replace(/\s/g, '').trim();
 }
 
 function roundTo(value: number, fractionDigits: number): number {

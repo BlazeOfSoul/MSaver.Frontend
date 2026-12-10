@@ -1,0 +1,46 @@
+app-home-page .home-page [data-ui-tag-groups] {
+    gap: 0.45rem;
+}
+app-home-page .home-page [data-ui-tag-groups] .panel__header p {
+    display: none;
+}
+app-home-page .home-page [data-ui-tag-groups] .tag-group-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+}
+app-home-page .home-page [data-ui-tag-groups] ms-tag-group-card + ms-tag-group-card {
+    border-top: 1px solid var(--color-ms-border);
+}
+
+app-home-page .home-page .compact-tag .tag-category-pill .category-chip__action {
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--color-ms-light-dark);
+    box-shadow: none;
+    text-shadow: none;
+    backdrop-filter: none;
+}
+app-home-page .home-page .compact-tag .tag-category-pill .category-chip__action::after {
+    display: none;
+}
+app-home-page
+    .home-page
+    .compact-tag
+    .tag-category-pill
+    .category-chip__action
+    .material-symbols-outlined {
+    font-size: 0.94rem;
+}
+app-home-page .home-page .compact-tag .tag-category-pill .category-chip__action:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+@media (hover: hover) {
+    app-home-page .home-page .compact-tag .tag-category-pill .category-chip__action:hover {
+        color: var(--color-ms-light);
+        background: var(--color-ms-white-alpha-05);
+        transform: none;
+    }
+}

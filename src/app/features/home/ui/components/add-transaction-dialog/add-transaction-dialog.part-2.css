@@ -86,3 +86,28 @@
         transition: none;
     }
 }
+
+:host ::ng-deep .dialog__amount-card ms-input .ms-input-shell {
+    min-height: 2.9rem;
+    border: 0;
+    border-radius: 0.2rem;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+:host ::ng-deep .dialog__amount-card ms-input input {
+    min-height: 2.9rem;
+    padding: 0.12rem 3.8rem 0.12rem 0;
+    color: var(--color-ms-light);
+    font-family: inherit;
+    font-size: clamp(2.07rem, 3.8vw, 2.4rem);
+    line-height: 1.14;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+}
+
+:host ::ng-deep .dialog .ms-select__value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

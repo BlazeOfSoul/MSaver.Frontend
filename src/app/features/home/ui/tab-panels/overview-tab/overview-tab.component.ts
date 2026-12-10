@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { FormControl } from '@angular/forms';
+import { SectionTabsComponent } from '../../../../../shared/ui/section-tabs/section-tabs';
 import { MsSelectOption } from '../../../../../shared/ui/select/select';
 import { TransactionJournalComponent } from '../../components/transaction-journal/transaction-journal.component';
 import {
@@ -14,7 +15,7 @@ type TransactionSubtab = 'current' | 'planned';
 @Component({
     selector: 'ms-overview-tab',
     standalone: true,
-    imports: [TransactionJournalComponent, PlanningTabComponent],
+    imports: [SectionTabsComponent, TransactionJournalComponent, PlanningTabComponent],
     templateUrl: './overview-tab.component.html',
     styleUrls: ['./overview-tab.component.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,42 +41,13 @@ export class OverviewTabComponent {
     pageChange = output<number>();
     transactionsChanged = output<void>();
 
+    readonly tabs = [
+        { id: 'current', label: 'Текущие', icon: 'receipt_long' },
+        { id: 'planned', label: 'Плановые', icon: 'event_repeat' },
+    ] as const;
     readonly activeSubtab = signal<TransactionSubtab>('current');
 
     setActiveSubtab(tab: TransactionSubtab): void {
         this.activeSubtab.set(tab);
-    }
-
-    changeSubtabFromKeyboard(event: KeyboardEvent, currentTab: TransactionSubtab): void {
-        const tabs: ReadonlyArray<TransactionSubtab> = ['current', 'planned'];
-        const currentIndex = tabs.indexOf(currentTab);
-        let nextIndex = currentIndex;
-
-        switch (event.key) {
-            case 'ArrowRight':
-            case 'ArrowDown':
-                nextIndex = (currentIndex + 1) % tabs.length;
-                break;
-            case 'ArrowLeft':
-            case 'ArrowUp':
-                nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-                break;
-            case 'Home':
-                nextIndex = 0;
-                break;
-            case 'End':
-                nextIndex = tabs.length - 1;
-                break;
-            default:
-                return;
-        }
-
-        event.preventDefault();
-        this.setActiveSubtab(tabs[nextIndex]);
-
-        const tabButtons = (
-            event.currentTarget as HTMLElement | null
-        )?.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-        tabButtons?.item(nextIndex).focus();
     }
 }

@@ -1,14 +1,33 @@
-<article class="panel">
+<article class="panel ui-category-list" [attr.data-ui-categories]="title()">
     <div class="panel__header">
         <div>
-            <h2>{{ title() }}</h2>
-            <p>{{ description() }}</p>
+            <h2>
+                {{ title() }}
+
+                <span
+                    class="ui-category-count"
+                    data-ui-category-count
+                    [attr.aria-label]="
+                        title() +
+                        ', найдено ' +
+                        categories().length +
+                        ' из ' +
+                        (totalCount() ?? categories().length)
+                    "
+                >
+                    {{ categories().length }}
+                    @if (totalCount() !== null && totalCount() !== categories().length) {
+                        <span> из {{ totalCount() }}</span>
+                    }
+                </span>
+            </h2>
         </div>
 
         <ms-button
             appearance="icon"
             variant="primary"
             size="lg"
+            class="section-add-button"
             [attr.data-testid]="addButtonTestId()"
             [disabled]="saving()"
             (onClick)="add.emit()"
@@ -19,10 +38,16 @@
     </div>
 
     @if (categories().length) {
-        <div class="category-rail" [attr.aria-label]="railAriaLabel()">
-            @for (category of categories(); track category.id) {
+        <div
+            role="list"
+            class="category-rail"
+            [attr.aria-label]="railAriaLabel()"
+            [attr.id]="addButtonTestId() + '-items'"
+        >
+            @for (category of visibleCategories(); track category.id) {
                 <span
                     class="category-chip"
+                    role="listitem"
                     [class.category-chip--debt]="category.debtBadgeLabel"
                     [style.--category-color]="category.color"
                     [attr.data-debt-tone]="category.debtTone || null"
@@ -38,23 +63,87 @@
                     @if (category.debtBadgeLabel) {
                         <span class="category-chip__badge">{{ category.debtBadgeLabel }}</span>
                     }
-                    @if (canDeleteCategory(category)) {
-                        <ms-button
-                            appearance="icon"
-                            variant="neutral"
-                            size="xs"
-                            class="category-chip__action"
+                    @if (canDeleteCategory(category) && listEditing()) {
+                        <button
+                            type="button"
+                            class="ui-category-remove category-chip__action"
                             [disabled]="saving()"
-                            (onClick)="deleteCategory.emit(category.id)"
-                            aria-label="Удалить категорию"
+                            [attr.aria-label]="
+                                'Удалить категорию «' +
+                                (category.displayName || category.name) +
+                                '»'
+                            "
+                            (click)="deleteCategory.emit(category.id)"
                         >
-                            <span class="material-symbols-outlined">close</span>
-                        </ms-button>
+                            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                        </button>
                     }
                 </span>
             }
         </div>
+        @if (hasEditableCategories() || categories().length > previewSize) {
+            <div class="ui-cat-foot">
+                @if (categories().length > previewSize) {
+                    <button
+                        class="ui-cat-toggle"
+                        type="button"
+                        data-ui-category-toggle
+                        [attr.aria-expanded]="expanded()"
+                        [attr.aria-controls]="addButtonTestId() + '-items'"
+                        (click)="toggleExpanded()"
+                    >
+                        {{ expanded() ? 'Свернуть' : 'Развернуть' }}
+                        <span class="material-symbols-outlined" aria-hidden="true">{{
+                            expanded() ? 'expand_less' : 'expand_more'
+                        }}</span>
+                    </button>
+                }
+                @if (hasEditableCategories()) {
+                    <button
+                        type="button"
+                        class="ui-category-edit"
+                        [disabled]="saving()"
+                        [attr.aria-pressed]="listEditing()"
+                        (click)="toggleEditing()"
+                    >
+                        {{ listEditing() ? 'Готово' : 'Править' }}
+                    </button>
+                }
+            </div>
+            @if (expanded() && pageCount() > 1) {
+                <nav class="ui-cat-pages" [attr.aria-label]="'Страницы категорий: ' + title()">
+                    <span aria-live="polite"
+                        >{{ firstIndex() + 1 }}–{{ firstIndex() + visibleCategories().length }} из
+                        {{ categories().length }}</span
+                    >
+                    <button
+                        type="button"
+                        data-ui-category-prev
+                        [disabled]="page() === 0"
+                        (click)="changePage(-1)"
+                        [attr.aria-label]="'Предыдущие категории: ' + title()"
+                    >
+                        <span class="material-symbols-outlined" aria-hidden="true"
+                            >chevron_left</span
+                        >
+                    </button>
+                    <button
+                        type="button"
+                        data-ui-category-next
+                        [disabled]="page() + 1 >= pageCount()"
+                        (click)="changePage(1)"
+                        [attr.aria-label]="'Следующие категории: ' + title()"
+                    >
+                        <span class="material-symbols-outlined" aria-hidden="true"
+                            >chevron_right</span
+                        >
+                    </button>
+                </nav>
+            }
+        }
     } @else {
-        <div class="categories-empty">{{ emptyText() }}</div>
+        <div class="categories-empty">
+            {{ filterText().trim() ? 'Нет совпадений' : emptyText() }}
+        </div>
     }
 </article>

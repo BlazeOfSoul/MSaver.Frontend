@@ -1,7 +1,10 @@
 import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import {
     ChangeDetectionStrategy,
     Component,
+    ElementRef,
+    inject,
     OnDestroy,
     computed,
     effect,
@@ -10,6 +13,10 @@ import {
     signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import {
+    SectionTabsComponent,
+    SectionTabOption,
+} from '../../../../../shared/ui/section-tabs/section-tabs';
 import { Button } from '../../../../../shared/ui/button/button';
 import { InputComponent } from '../../../../../shared/ui/input/input';
 import { MsSelectOption } from '../../../../../shared/ui/select/select';
@@ -42,7 +49,9 @@ type CategoryDropEvent = {
         CdkDrag,
         CdkDragHandle,
         CdkDropList,
+        CdkScrollable,
         Button,
+        SectionTabsComponent,
         InputComponent,
         CategoryGroupPanelComponent,
         NameColorDialogComponent,
@@ -54,10 +63,15 @@ type CategoryDropEvent = {
         './categories-tab.component.css',
         './categories-tab.part-2.css',
         './categories-tab.part-3.css',
+        './categories-tab.order-list.css',
+        './categories-tab.order-editor.css',
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoriesTabComponent implements OnDestroy {
+    readonly openOrderType = signal<CategoryDialogType | null>(null);
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+    private orderOpener: HTMLButtonElement | null = null;
     incomeCategories = input.required<ReadonlyArray<CategoryBreakdownItem>>();
     expenseCategories = input.required<ReadonlyArray<CategoryBreakdownItem>>();
     incomeCategoryOrderItems = input<ReadonlyArray<CategoryBreakdownItem> | null>(null);
@@ -96,6 +110,11 @@ export class CategoriesTabComponent implements OnDestroy {
     reorderCategories = output<ReadonlyArray<string>>();
     resetCategoryOrder = output<void>();
 
+    readonly subtabs: ReadonlyArray<SectionTabOption<CategorySubtab>> = [
+        { id: 'items', label: 'Категории', icon: 'category' },
+        { id: 'order', label: 'Порядок', icon: 'swap_vert' },
+        { id: 'budgets', label: 'Бюджеты', icon: 'savings' },
+    ];
     readonly activeSubtab = signal<CategorySubtab>('items');
     readonly isCategoryDialogOpen = signal(false);
     readonly isTagDialogOpen = signal(false);
@@ -156,40 +175,41 @@ export class CategoriesTabComponent implements OnDestroy {
 
     setActiveSubtab(tab: CategorySubtab): void {
         this.activeSubtab.set(tab);
+        if (tab !== 'order') {
+            this.openOrderType.set(null);
+            this.orderOpener = null;
+        }
     }
 
-    changeSubtabFromKeyboard(event: KeyboardEvent, currentTab: CategorySubtab): void {
-        const tabs: ReadonlyArray<CategorySubtab> = ['items', 'order', 'budgets'];
-        const currentIndex = tabs.indexOf(currentTab);
-        let nextIndex = currentIndex;
+    expandOrder(type: CategoryDialogType, trigger: HTMLButtonElement): void {
+        this.orderOpener = trigger;
+        this.openOrderType.set(type);
+        requestAnimationFrame(() => {
+            if (this.openOrderType() !== type) return;
+            this.host.nativeElement
+                .querySelector<HTMLButtonElement>('[data-order-switch="' + type + '"]')
+                ?.focus();
+        });
+    }
 
-        switch (event.key) {
-            case 'ArrowRight':
-            case 'ArrowDown':
-                nextIndex = (currentIndex + 1) % tabs.length;
-                break;
-            case 'ArrowLeft':
-            case 'ArrowUp':
-                nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-                break;
-            case 'Home':
-                nextIndex = 0;
-                break;
-            case 'End':
-                nextIndex = tabs.length - 1;
-                break;
-            default:
-                return;
-        }
+    selectOrderType(type: CategoryDialogType): void {
+        this.openOrderType.set(type);
+    }
 
-        event.preventDefault();
-        const nextTab = tabs[nextIndex];
-        this.setActiveSubtab(nextTab);
-
-        const tabButtons = (
-            event.currentTarget as HTMLElement | null
-        )?.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-        tabButtons?.item(nextIndex).focus();
+    collapseOrder(): void {
+        const opener = this.orderOpener;
+        this.openOrderType.set(null);
+        this.orderOpener = null;
+        requestAnimationFrame(() => {
+            if (this.openOrderType() !== null || !opener?.isConnected) return;
+            for (const list of this.host.nativeElement.querySelectorAll<HTMLElement>(
+                '.category-order-viewport',
+            )) {
+                list.scrollTop = 0;
+            }
+            opener.focus({ preventScroll: true });
+            opener.scrollIntoView?.({ block: 'nearest' });
+        });
     }
 
     openCategoryDialog(type: CategoryDialogType): void {
@@ -326,18 +346,53 @@ export class CategoriesTabComponent implements OnDestroy {
     }
 
     reorderCategoryWithKeyboard(event: KeyboardEvent, category: CategoryBreakdownItem): void {
+        if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault();
+            if (this.saving()) return;
+            const items = this.categoryOrderSections().find(
+                (section) => section.id === category.type,
+            )?.items;
+            if (!items) return;
+            const from = items.findIndex((item) => item.id === category.id);
+            const to = event.key === 'Home' ? 0 : items.length - 1;
+            if (from >= 0 && from !== to) {
+                this.markCategoryMoved(category.id, to < from ? 'up' : 'down');
+                this.reorderCategories.emit(this.reorderedCategoryIds(category, items, from, to));
+                this.followOrderHandle(event);
+            }
+            return;
+        }
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
             return;
         }
 
         const direction: CategoryMoveDirection = event.key === 'ArrowUp' ? 'up' : 'down';
 
-        if (!this.canMoveCategory(category, direction)) {
+        if (this.saving() || !this.canMoveCategory(category, direction)) {
             return;
         }
 
         event.preventDefault();
         this.moveCategoryFromOrder(category.id, direction);
+        this.followOrderHandle(event);
+    }
+
+    private followOrderHandle(event: KeyboardEvent): void {
+        const handle = event.currentTarget;
+        if (!(handle instanceof HTMLElement)) return;
+        requestAnimationFrame(() => {
+            const viewport = handle.closest<HTMLElement>('.category-order-viewport');
+            const row = handle.closest<HTMLElement>('.ui-order-row');
+            if (!viewport || !row || !handle.isConnected) return;
+            if (document.activeElement !== handle && document.activeElement !== document.body)
+                return;
+            handle.focus({ preventScroll: true });
+            const top = row.offsetTop;
+            const bottom = top + row.offsetHeight;
+            if (top < viewport.scrollTop) viewport.scrollTop = top;
+            else if (bottom > viewport.scrollTop + viewport.clientHeight)
+                viewport.scrollTop = bottom - viewport.clientHeight;
+        });
     }
 
     movedClass(categoryId: string): string | null {

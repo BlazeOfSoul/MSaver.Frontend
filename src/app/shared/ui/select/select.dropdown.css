@@ -6,11 +6,11 @@
     z-index: 120;
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: var(--select-gap, 0.35rem);
     max-height: 16rem;
     box-sizing: border-box;
     overflow: hidden;
-    padding: 0.45rem;
+    padding: var(--select-gap, 0.45rem);
     border: 1px solid var(--color-ms-border-strong);
     border-radius: 0.5rem;
     background: var(--color-ms-surface-raised);
@@ -33,11 +33,12 @@
     display: flex;
     min-width: 0;
     max-width: 100%;
-    min-height: 2.8rem;
+    min-height: var(--option-height, 2.8rem);
+    font-size: var(--control-type, inherit);
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.65rem 0.8rem;
+    padding: var(--option-padding, 0.65rem 0.8rem);
     border: 0;
     border-radius: 0.5rem;
     color: var(--color-ms-light);
@@ -55,7 +56,7 @@
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
     min-height: 0;
-    gap: 0.35rem;
+    gap: var(--option-gap, 0.35rem);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;

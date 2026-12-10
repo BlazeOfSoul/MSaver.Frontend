@@ -68,7 +68,7 @@ describe('CategoriesTabComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
         const tabs = Array.from(
-            host.querySelectorAll<HTMLButtonElement>('.category-subtab[role="tab"]'),
+            host.querySelectorAll<HTMLButtonElement>('.category-subtabs [role="tab"]'),
         );
         const budgetTab = host.querySelector<HTMLButtonElement>(
             '[data-testid="category-subtab-budgets"]',
@@ -156,6 +156,8 @@ describe('CategoriesTabComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
+        host.querySelector<HTMLButtonElement>('.tag-summary')!.click();
+        fixture.detectChanges();
         const rails = host.querySelectorAll('.category-rail');
         const chips = Array.from(host.querySelectorAll<HTMLElement>('.category-chip'));
         const salaryChip = chips.find((chip) => chip.textContent?.includes('Зарплата'));
@@ -281,6 +283,8 @@ describe('CategoriesTabComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
+        host.querySelector<HTMLButtonElement>('.ui-category-edit')!.click();
+        fixture.detectChanges();
         const salaryChip = Array.from(host.querySelectorAll<HTMLElement>('.category-chip')).find(
             (chip) => chip.textContent?.includes('Зарплата'),
         );
@@ -375,6 +379,40 @@ describe('CategoriesTabComponent', () => {
         );
 
         expect(reorderSpy).not.toHaveBeenCalled();
+    });
+
+    it('opens one order group at a time and moves a category to either end from the keyboard', () => {
+        fixture.componentRef.setInput('incomeCategories', [category({ id: 'salary' })]);
+        const expenses = ['food', 'rent', 'taxi', 'gifts'].map((id) =>
+            category({ id, type: 'expense', name: id }),
+        );
+        fixture.componentRef.setInput('expenseCategories', expenses);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        host.querySelector<HTMLButtonElement>('#category-tab-order')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>(
+            '[data-category-type="expense"] .ui-order-expand',
+        )!.click();
+        fixture.detectChanges();
+        expect(host.querySelector<HTMLElement>('[data-category-type="income"]')?.hidden).toBe(true);
+        const emit = vi.fn();
+        component.reorderCategories.subscribe(emit);
+        const handle = host.querySelector<HTMLButtonElement>(
+            '[data-category-id="taxi"] .category-order-row__drag-handle',
+        )!;
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+        expect(emit).toHaveBeenLastCalledWith(['salary', 'taxi', 'food', 'rent', 'gifts']);
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+        expect(emit).toHaveBeenLastCalledWith(['salary', 'food', 'rent', 'gifts', 'taxi']);
+        host.querySelector<HTMLButtonElement>('[data-order-switch="income"]')!.click();
+        fixture.detectChanges();
+        expect(host.querySelector<HTMLElement>('[data-category-type="expense"]')?.hidden).toBe(
+            true,
+        );
+        host.querySelector<HTMLButtonElement>('.ui-order-collapse')!.click();
+        fixture.detectChanges();
+        expect(host.querySelector('[data-category-type][hidden]')).toBeNull();
     });
 
     it('uses full category order items when category cards are filtered', () => {

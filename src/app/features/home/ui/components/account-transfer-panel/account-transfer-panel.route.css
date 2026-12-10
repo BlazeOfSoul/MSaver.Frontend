@@ -1,0 +1,68 @@
+.exchange-route {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+.exchange-leg {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-width: 0;
+    gap: .48rem;
+    padding: .7rem;
+    border: 1px solid color-mix(in srgb, var(--leg-color) 29%, var(--color-ms-border));
+    border-radius: .72rem;
+    background: color-mix(in srgb, var(--leg-color) 2%, var(--color-ms-surface));
+}
+.exchange-leg--out { --leg-color: var(--outgoing); }
+.exchange-leg--in { --leg-color: var(--incoming); }
+.exchange-leg:focus-within { border-color: color-mix(in srgb, var(--leg-color) 54%, var(--color-ms-border-strong)); }
+:host ::ng-deep .exchange-leg ms-select.ms-select-host--wrap-value .ms-select__trigger {
+    box-sizing: border-box; height: auto; min-height: calc(var(--transfer-height) - 2px);
+    padding: .25rem 1.65rem .25rem .55rem;
+}
+:host ::ng-deep .exchange-leg ms-select.ms-select-host--wrap-value .ms-select__value {
+    gap: .38rem; white-space: normal; overflow-wrap: anywhere; line-height: 1.2;
+}
+:host ::ng-deep .exchange-leg ms-select .ms-select__icon { right: .36rem; font-size: 1.07rem; }
+:host ::ng-deep .exchange-leg ms-select .ms-select__shell { box-shadow: none; background: var(--color-ms-surface-raised); }
+:host ::ng-deep .exchange-leg ms-select .ms-select__shell:focus-within {
+    border-color: var(--color-ms-light-dark); box-shadow: inset 0 0 0 1px var(--color-ms-light-dark);
+}
+.exchange-money {
+    display: grid; gap: .35rem; min-width: 0; color: var(--color-ms-light-dark); font-size: .8rem; font-weight: 550;
+}
+.exchange-money__label { display: inline-flex; align-items: center; gap: .25rem; min-height: 1rem; }
+.exchange-money__label span {
+    color: color-mix(in srgb, var(--leg-color) 73%, var(--color-ms-light-dark)); font-size: .94rem; font-weight: 650; line-height: 1;
+}
+.exchange-money__entry {
+    display: flex; align-items: center; gap: .35rem; box-sizing: border-box; min-height: var(--transfer-height); min-width: 0;
+    padding: 0 .6rem; border: 1px solid var(--color-ms-border); border-radius: .55rem; background: var(--color-ms-surface-raised);
+}
+.exchange-money__entry:focus-within {
+    outline: 2px solid color-mix(in srgb, var(--leg-color) 30%, var(--color-ms-light-dark)); outline-offset: -2px;
+}
+.exchange-money input {
+    flex: 1; width: 100%; min-width: 0; min-height: calc(var(--transfer-height) - 2px);
+    padding: 0; border: 0; outline: 0; font: inherit; font-size: 1.04rem; font-weight: 640;
+    font-variant-numeric: tabular-nums; color: var(--color-ms-light); background: transparent;
+}
+.exchange-money b { font-size: .76rem; font-weight: 550; }
+@media (max-width: 660px) {
+    .exchange-route { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .exchange-leg { --field-label: clamp(4.8rem, 21vw, 5.7rem); align-items: center; gap: .53rem; }
+    .exchange-money, :host ::ng-deep .exchange-leg ms-select .ms-select {
+        display: grid; grid-template-columns: var(--field-label) minmax(0, 1fr); align-items: center; gap: .44rem;
+    }
+    :host ::ng-deep .exchange-leg .ms-select__label { color: var(--color-ms-light-dark); font-size: .8rem; font-weight: 550; }
+    .exchange-money__label { gap: .18rem; white-space: nowrap; }
+    .exchange-money input { font-size: 1.08rem; }
+}
+@media (max-width: 350px) {
+    .exchange-leg { padding-inline: .5rem; }
+    :host ::ng-deep .exchange-leg ms-select.ms-select-host--wrap-value .ms-select__trigger { padding-inline: .4rem 1.28rem; }
+    :host ::ng-deep .exchange-leg ms-select.ms-select-host--wrap-value .ms-select__value { gap: .3rem; }
+}

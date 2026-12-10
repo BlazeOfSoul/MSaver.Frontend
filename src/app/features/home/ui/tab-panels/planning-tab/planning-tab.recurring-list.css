@@ -1,0 +1,119 @@
+.recurring-list:has(.combo-plan) {
+    gap: 0;
+    border-top: 1px solid var(--color-ms-border);
+}
+.combo-plan {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+    align-items: center;
+    gap: 0.3rem 0.9rem;
+    padding: 0.7rem 0.22rem;
+    border-bottom: 1px solid var(--color-ms-border);
+    min-width: 0;
+}
+.combo-plan:has(.row-actions-popover) {
+    z-index: 2;
+}
+.combo-plan-main {
+    display: grid;
+    gap: 0.14rem;
+    min-width: 0;
+}
+.combo-plan-main strong {
+    color: var(--color-ms-light);
+    font-size: 0.94rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+.combo-plan-main strong::before {
+    content: '';
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    margin-right: 0.45rem;
+    background: var(--plan-color);
+}
+.combo-plan-main > span {
+    color: var(--color-ms-light-dark);
+    font-size: 0.8rem;
+}
+.combo-plan-sum {
+    color: var(--color-ms-success);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.combo-plan-sum.expense {
+    color: var(--color-ms-danger);
+}
+.combo-plan-actions {
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-self: end;
+}
+.combo-plan-due button {
+    display: block;
+    min-height: 44px;
+    padding: 0.35rem 0.7rem;
+    width: 100%;
+    border: 0;
+    border-radius: 0.45rem;
+    background: none;
+    text-align: left;
+    color: var(--color-ms-light);
+    font: inherit;
+    font-size: 0.83rem;
+    cursor: pointer;
+}
+.combo-plan-due button:hover {
+    background: var(--color-ms-white-alpha-06);
+}
+.combo-plan-due {
+    grid-column: 1/-1;
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.combo-plan-due span {
+    font-size: 0.8rem;
+    color: var(--color-ms-light-dark);
+}
+.combo-plan-due button {
+    width: auto;
+    border: 1px solid var(--color-ms-border);
+}
+@media (max-width: 600px) {
+    .combo-plan {
+        column-gap: 0.28rem;
+        row-gap: 0.06rem;
+    }
+    .combo-plan-sum {
+        font-size: 0.88rem;
+        grid-area: 1 / 2;
+    }
+    .combo-plan-main {
+        display: contents;
+    }
+    .combo-plan-main strong {
+        font-size: 0.89rem;
+        grid-area: 1 / 1;
+    }
+    .combo-plan-main > span:nth-child(2) {
+        grid-area: 2 / 1 / 3 / -1;
+    }
+    .combo-plan-main > span:nth-child(3) {
+        grid-area: 3 / 1 / 4 / -1;
+    }
+    .combo-plan-actions {
+        grid-area: 1 / 3;
+    }
+    .combo-plan {
+        padding: 0.28rem 0.12rem 0.5rem;
+    }
+    .combo-plan-due {
+        grid-row: 4;
+    }
+}

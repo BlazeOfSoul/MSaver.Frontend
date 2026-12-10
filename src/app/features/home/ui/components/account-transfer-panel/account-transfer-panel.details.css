@@ -1,0 +1,43 @@
+.exchange-details, .transfer-description { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.transfer-description { gap: .35rem; }
+.transfer-field__label { color: var(--color-ms-light-dark); font-size: .82rem; font-weight: 550; }
+.exchange-details--rate {
+    --details-pad: clamp(.65rem, 1.3vw, 1rem);
+    container: exchange-details / inline-size;
+    border: 1px solid var(--color-ms-border); border-radius: .72rem; background: var(--color-ms-surface-raised);
+}
+.exchange-details--rate .transfer-description {
+    grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: .45rem 1rem;
+    padding: .5rem var(--details-pad); border-top: 1px solid color-mix(in srgb, var(--color-ms-border) 72%, transparent);
+}
+.exchange-details--rate .transfer-description ms-input { justify-self: end; width: min(100%, 32rem); min-width: 0; }
+:host ::ng-deep .exchange-details--rate .transfer-description .ms-input-shell { background: var(--color-ms-surface); box-shadow: none; }
+:host ::ng-deep .exchange-details--rate .transfer-description .ms-input-shell:focus-within {
+    border-color: var(--color-ms-light-dark); box-shadow: inset 0 0 0 1px var(--color-ms-light-dark);
+}
+.transfer-conversion-card { min-width: 0; padding: .45rem var(--details-pad); }
+.transfer-rate {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: .16rem .7rem; width: 100%; min-width: 0;
+}
+.transfer-rate__label {
+    color: var(--color-ms-light-dark); font-size: .78rem; font-weight: 600; line-height: 1.25; white-space: nowrap;
+}
+.transfer-rate :is([role=status], .field-error) { flex: 0 0 100%; }
+@container exchange-details (max-width: 18rem) {
+    .exchange-details--rate .transfer-description { grid-template-columns: minmax(0, 1fr); }
+    .exchange-details--rate .transfer-description ms-input { justify-self: stretch; width: 100%; }
+    .transfer-conversion-card { padding-inline: .43rem; }
+}
+@container transfer-layout (min-width: 44rem) {
+    .exchange-details--rate {
+        grid-template-columns: fit-content(46%) minmax(0, 1fr); align-items: start; gap: 1.35rem; padding: .6rem .85rem;
+    }
+    .exchange-details--rate .transfer-conversion-card, .exchange-details--rate .transfer-description { padding: 0; border: 0; }
+    .exchange-details--rate .transfer-rate, .exchange-details--rate .transfer-description {
+        display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; row-gap: .3rem;
+    }
+    .exchange-details--rate .transfer-rate { justify-items: center; }
+    .transfer-rate__label, .transfer-description label { line-height: 1.35; }
+    .exchange-details--rate .transfer-description ms-input { width: 100%; }
+}

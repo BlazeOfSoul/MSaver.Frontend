@@ -77,6 +77,7 @@ export class ChartCardComponent implements AfterViewInit, OnDestroy {
     unit = input('');
     showValues = input(false);
     embedded = input(false);
+    requireNonzero = input(false);
     itemLabel = input('категории');
     pointSelected = output<number>();
     readonly breakdown = computed(() => buildDoughnutBreakdown(this.labels(), this.datasets()));
@@ -114,6 +115,7 @@ export class ChartCardComponent implements AfterViewInit, OnDestroy {
             this.selectablePoints();
             this.showLegend();
             this.unit();
+            this.requireNonzero();
             this.theme.resolved();
 
             if (this.isViewReady) {
@@ -123,10 +125,9 @@ export class ChartCardComponent implements AfterViewInit, OnDestroy {
     }
 
     get hasData(): boolean {
+        const skipZero = this.type() === 'doughnut' || this.requireNonzero();
         return this.datasets().some((dataset) =>
-            dataset.data.some(
-                (value) => Number.isFinite(value) && (this.type() !== 'doughnut' || value !== 0),
-            ),
+            dataset.data.some((value) => Number.isFinite(value) && (!skipZero || value !== 0)),
         );
     }
 
@@ -147,6 +148,8 @@ export class ChartCardComponent implements AfterViewInit, OnDestroy {
         }
 
         this.chart?.destroy();
+        this.chart = null;
+        if (!this.hasData) return;
 
         this.chart = new Chart(
             canvas,

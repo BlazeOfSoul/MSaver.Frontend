@@ -1,20 +1,3 @@
-.analytics-view-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.45rem;
-    width: 100%;
-    overflow: visible;
-    padding: 0.2rem;
-    border-radius: 0.5rem;
-    background: var(--color-ms-white-alpha-045);
-    scrollbar-width: none;
-}
-
-.analytics-view-tabs ms-button {
-    min-width: 0;
-    width: 100%;
-}
-
 @media (min-width: 720px) {
     .metric-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -34,35 +17,39 @@
     .metric-card__value {
         font-size: 1.2rem;
     }
-
-    .analytics-view-tabs {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.35rem;
-    }
-
-    .analytics-view-tabs ms-button {
-        min-width: 0;
-        padding-inline: 0.35rem;
-        font-size: 0.78rem;
-    }
-
-    .analytics-view-tabs ms-button .material-symbols-outlined {
-        font-size: 1.05rem;
-    }
-}
-
-@media (max-width: 640px) {
-    .analytics-toolbar {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .analytics-toolbar__export {
-        width: 100%;
-    }
 }
 
 @media (min-width: 1200px) {
     .metric-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.analytics-toolbar.analytics-account-filter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-width: 0;
+    container: analytics-account / inline-size;
+}
+.analytics-account-filter > ms-select {
+    flex: 0 1 18rem;
+    min-width: 0;
+}
+.analytics-account-filter > .analytics-toolbar__export {
+    flex: none;
+    white-space: nowrap;
+}
+
+@container analytics-account (max-width: 28rem) {
+    .analytics-account-filter > .analytics-toolbar__export {
+        min-width: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+    .analytics-account-filter .analytics-export-label {
+        display: none;
     }
 }

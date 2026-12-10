@@ -1,20 +1,20 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+    SectionTabsComponent,
+    SectionTabOption,
+} from '../../../../../shared/ui/section-tabs/section-tabs';
 import { Button } from '../../../../../shared/ui/button/button';
 import { MsSelectOption, SelectComponent } from '../../../../../shared/ui/select/select';
 import { AnalyticsMetricCard } from '../../home-page.models';
 
 export type AnalyticsViewId = 'monthly' | 'yearly' | 'tables';
 
-export interface AnalyticsViewOption {
-    id: AnalyticsViewId;
-    label: string;
-    icon: string;
-}
+export type AnalyticsViewOption = SectionTabOption<AnalyticsViewId>;
 
 @Component({
     selector: 'ms-analytics-overview-panel',
     standalone: true,
-    imports: [Button, SelectComponent],
+    imports: [Button, SelectComponent, SectionTabsComponent],
     templateUrl: './analytics-overview-panel.component.html',
     styleUrls: [
         './analytics-overview-panel.component.css',

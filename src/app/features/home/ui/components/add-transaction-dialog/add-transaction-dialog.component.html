@@ -1,16 +1,17 @@
 @if (open()) {
     <ms-dialog-shell backdropClass="dialog-backdrop" (closed)="close.emit()">
-        <section
+        <form
+            ngNoForm
             class="dialog"
-            [class.dialog--income]="draft().type === 'income'"
-            [class.dialog--expense]="draft().type === 'expense'"
             role="dialog"
             aria-modal="true"
+            aria-labelledby="transaction-dialog-title"
+            (submit)="submit($event)"
             (click)="$event.stopPropagation()"
         >
             <header class="dialog__header">
                 <div>
-                    <h2>{{ dialogTitle() }}</h2>
+                    <h2 id="transaction-dialog-title">{{ dialogTitle() }}</h2>
                     <p>{{ dialogDescription() }}</p>
                 </div>
 
@@ -25,25 +26,11 @@
                 </ms-button>
             </header>
 
-            <div class="dialog__mode">
-                <ms-button
-                    appearance="tab"
-                    variant="success"
-                    [active]="draft().type === 'income'"
-                    (onClick)="draftChange.emit({ ...draft(), type: 'income' })"
-                >
-                    Доход
-                </ms-button>
-
-                <ms-button
-                    appearance="tab"
-                    variant="danger"
-                    [active]="draft().type === 'expense'"
-                    (onClick)="draftChange.emit({ ...draft(), type: 'expense' })"
-                >
-                    Расход
-                </ms-button>
-            </div>
+            <ms-transaction-type-slider
+                [value]="draft().type"
+                [disabled]="saving()"
+                (valueChange)="draftChange.emit({ ...draft(), type: $event })"
+            />
 
             <div class="dialog__fields">
                 @if (hasAccounts()) {
@@ -61,11 +48,13 @@
                     <div class="dialog__amount-section">
                         <div
                             class="dialog__field dialog__amount-card"
-                            [class.dialog__amount-card--income]="draft().type === 'income'"
                             [class.dialog__amount-card--expense]="draft().type === 'expense'"
                         >
-                            <span class="dialog__field-label">Сумма</span>
+                            <label class="dialog__field-label" for="transaction-amount"
+                                >Сумма</label
+                            >
                             <ms-input
+                                [id]="'transaction-amount'"
                                 [ngModel]="amountText()"
                                 (focused)="onAmountFocus()"
                                 (blurred)="onAmountBlur()"
@@ -103,8 +92,11 @@
                         </div>
 
                         <div class="dialog__field dialog__field--wide">
-                            <span class="dialog__field-label">Описание</span>
+                            <label class="dialog__field-label" for="transaction-description"
+                                >Описание</label
+                            >
                             <ms-input
+                                [id]="'transaction-description'"
                                 [ngModel]="draft().description"
                                 (ngModelChange)="
                                     draftChange.emit({ ...draft(), description: $event })
@@ -123,6 +115,7 @@
             </div>
 
             <div class="dialog__footer">
+                <button type="submit" hidden tabindex="-1" [disabled]="!canSave()"></button>
                 @if (hasAccounts() && !categoryOptions().length) {
                     <div class="dialog__hint">
                         <span class="material-symbols-outlined">info</span>
@@ -135,11 +128,12 @@
                     variant="primary"
                     [loading]="saving()"
                     [disabled]="!canSave()"
-                    (onClick)="save.emit()"
+                    type="submit"
+                    appearance="quiet-outline"
                 >
                     {{ saveLabel() }}
                 </ms-button>
             </div>
-        </section>
+        </form>
     </ms-dialog-shell>
 }

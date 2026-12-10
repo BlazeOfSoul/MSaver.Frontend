@@ -7,11 +7,17 @@ export function formatMoneyInputAmount(value: number): string {
         : MONEY_INPUT_ZERO_MASK;
 }
 
-export function parseMoneyInputAmount(value: string | number): number {
-    const normalized = normalizeNumericInput(value);
-    const parsed = Number.parseFloat(normalized);
+export function parseNonnegativeDecimal(value: string | number): number {
+    if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : 0;
+    const text = value.trim();
+    const decimal = /^(?:(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,]\d*)?|[.,]\d+)$/;
+    if (!decimal.test(text)) return 0;
+    const parsed = Number(text.replace(/[ \u00a0\u202f]/g, '').replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : 0;
+}
 
-    return roundMoneyInputAmount(parsed);
+export function parseMoneyInputAmount(value: string | number): number {
+    return roundMoneyInputAmount(parseNonnegativeDecimal(value));
 }
 
 export function roundMoneyInputAmount(value: number): number {
@@ -21,7 +27,8 @@ export function roundMoneyInputAmount(value: number): number {
 
     const multiplier = 10 ** MONEY_INPUT_FRACTION_DIGITS;
 
-    return Math.round(value * multiplier) / multiplier;
+    const cents = Math.round(value * multiplier);
+    return Number.isSafeInteger(cents) ? cents / multiplier : 0;
 }
 
 export function normalizeMoneyInputText(
@@ -38,8 +45,4 @@ export function normalizeMoneyInputText(
 
 export function appendMoneyInputCurrency(value: string, currencyCode: string): string {
     return currencyCode ? `${value} ${currencyCode}` : value;
-}
-
-function normalizeNumericInput(value: string | number): string {
-    return `${value ?? ''}`.replace(',', '.').replace(/\s/g, '').trim();
 }

@@ -1,3 +1,4 @@
+import { shouldOpenRowActionsAbove } from '../../../../../shared/ui/row-actions/row-actions-position';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -8,6 +9,7 @@ import {
     signal,
 } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+
 import { Button } from '../../../../../shared/ui/button/button';
 import { DialogShellComponent } from '../../../../../shared/ui/dialog-shell/dialog-shell';
 import { InputComponent } from '../../../../../shared/ui/input/input';
@@ -36,12 +38,46 @@ import { ColorFieldComponent } from '../color-field/color-field.component';
     templateUrl: './account-list-panel.component.html',
     styleUrls: [
         './account-list-panel.component.css',
+        './account-list-panel.rows.css',
+        './account-list-panel.toolbar.css',
         './account-list-panel.part-2.css',
         './account-list-panel.part-3.css',
+        '../../../../../shared/ui/row-actions/row-actions.css',
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { '(document:click)': 'closeOutsideMenu($event)' },
 })
 export class AccountListPanelComponent {
+    readonly openActions = signal<string | null>(null);
+    readonly placeMenuAbove = signal(false);
+
+    toggleAccountMenu(account: AccountBalanceItem, trigger: HTMLButtonElement): void {
+        if (this.openActions() === account.id) {
+            this.openActions.set(null);
+            return;
+        }
+        this.placeMenuAbove.set(shouldOpenRowActionsAbove(trigger, account.isPrimary ? 1 : 2));
+        this.openActions.set(account.id);
+    }
+
+    closeOutsideMenu(event: Event): void {
+        if (
+            this.openActions() &&
+            event.target instanceof Element &&
+            !event.target.closest('.account-menu-group')
+        ) {
+            this.openActions.set(null);
+        }
+    }
+
+    closeMenuOnBlur(event: FocusEvent, group: HTMLElement): void {
+        if (!group.contains(event.relatedTarget as Node | null)) this.openActions.set(null);
+    }
+
+    closeMenu(trigger: HTMLButtonElement): void {
+        this.openActions.set(null);
+        trigger.focus();
+    }
     accountOrderItems = input<ReadonlyArray<AccountBalanceItem>>([]);
     reorderAccounts = output<ReadonlyArray<string>>();
     accounts = input.required<ReadonlyArray<AccountBalanceItem>>();

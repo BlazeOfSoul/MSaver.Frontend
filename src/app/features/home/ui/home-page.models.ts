@@ -53,6 +53,7 @@ export interface AccountBalanceItem {
     currencyLabel: string;
     balanceLabel: string;
     balanceValue: number;
+    currentBalance?: number;
     monthChangeLabel: string;
     monthChangeValue: number;
     color: string;

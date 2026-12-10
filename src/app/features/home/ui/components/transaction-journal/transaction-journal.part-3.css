@@ -51,3 +51,97 @@
         min-height: 2.75rem;
     }
 }
+.journal-topline {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 29rem);
+    justify-content: space-between;
+    align-items: center;
+    gap: clamp(0.55rem, 3vw, 2rem);
+}
+.journal-topline h2 {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    color: var(--color-ms-light);
+    font-size: 1.15rem;
+    font-weight: 720;
+}
+.transaction-count {
+    padding: 0.18rem 0.47rem;
+    border-radius: 999px;
+    background: var(--color-ms-white-alpha-08);
+    color: var(--color-ms-light-dark);
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+}
+.journal-inline-search {
+    min-width: 0;
+    width: clamp(10rem, 36vw, 29rem);
+    max-width: 100%;
+}
+.journal-rail {
+    min-width: 0;
+    border: 1px solid var(--color-ms-border);
+    border-radius: 0.65rem;
+    background: var(--color-ms-white-alpha-025);
+}
+.journal-rail summary {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 2.75rem;
+    padding: 0.45rem 0.8rem;
+    color: var(--color-ms-light);
+    cursor: pointer;
+    list-style: none;
+    box-sizing: border-box;
+}
+.journal-rail summary::-webkit-details-marker {
+    display: none;
+}
+.journal-rail summary:focus-visible {
+    outline: 2px solid var(--color-ms-primary);
+    outline-offset: 2px;
+}
+.journal-rail .rail-icon {
+    color: var(--color-ms-primary);
+    font-size: 1.25rem;
+}
+.journal-rail .rail-arrow {
+    font-size: 1.25rem;
+}
+.rail-state {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: right;
+    color: var(--color-ms-light-dark);
+    font-size: 0.82rem;
+}
+.journal-rail[open] .rail-arrow {
+    transform: rotate(180deg);
+}
+.rail-fields {
+    border-top: 1px solid var(--color-ms-border);
+    padding: 0.8rem;
+}
+@media (max-width: 480px) {
+    .journal-inline-search {
+        width: 100%;
+    }
+    .journal-rail summary {
+        gap: 0.4rem;
+        padding-inline: 0.6rem;
+    }
+    .rail-state {
+        font-size: 0.78rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .overview-toolbar {
+        grid-template-columns: minmax(0, 1fr) minmax(6rem, 0.6fr);
+    }
+}

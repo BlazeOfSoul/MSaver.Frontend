@@ -1,0 +1,70 @@
+app-home-page {
+    --control-height: 38px;
+    --input-height: 36px;
+    --option-height: 34px;
+    --control-type: 0.89rem;
+    --select-gap: 0.28rem;
+    --select-padding: 0 2.25rem 0 0.72rem;
+    --select-wrap-padding: 0.28rem;
+    --select-icon-inset: 0.62rem;
+    --option-padding: 0.3rem 0.56rem;
+    --option-gap: 1px;
+    --section-add-size: 36px;
+    --section-tab-height: 36px;
+    --section-tab-radius: 0.46rem;
+    --section-tab-active: color-mix(in oklab, var(--color-ms-light) 7%, var(--color-ms-surface));
+    --section-tab-ink: var(--color-ms-light);
+}
+@media (max-width: 900px), (pointer: coarse) {
+    app-home-page {
+        --control-height: 44px;
+        --input-height: 44px;
+        --option-height: 44px;
+        --control-type: 1rem;
+        --section-add-size: 44px;
+        --section-tab-height: 44px;
+    }
+}
+.home-page
+    ms-button.ms-btn:is(.ms-btn-solid, .ms-btn-ghost, .ms-btn-outline):not(
+        .ms-btn-xs,
+        .ms-btn-action-row,
+        .add-transaction-button
+    ) {
+    min-height: var(--control-height);
+    padding: 0.3rem 0.7rem;
+    font-size: 0.875rem;
+    line-height: 1.18;
+}
+.home-page ms-button.ms-btn-icon.section-add-button {
+    width: var(--section-add-size);
+    height: var(--section-add-size);
+    min-width: var(--section-add-size);
+    min-height: var(--section-add-size);
+    padding: 0;
+}
+.home-page ms-button.ms-btn .ms-btn__content {
+    min-width: 0;
+}
+.tab-bar ms-button.ms-btn .ms-btn__content {
+    justify-content: var(--button-content-justify, center);
+    margin: var(--button-content-margin, auto);
+    flex-direction: var(--button-content-direction, row);
+    gap: var(--button-content-gap, 0.4rem);
+}
+@media (max-width: 900px) {
+    body:has([aria-modal='true']) :is(ms-main-tab-bar, .main-header .add-transaction-button) {
+        visibility: hidden;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .home-page ms-button.ms-btn,
+    .home-page .ms-select__icon {
+        transition: none;
+        animation: none;
+    }
+    .home-page ms-button.ms-btn:hover,
+    .home-page ms-button.ms-btn:active {
+        transform: none;
+    }
+}

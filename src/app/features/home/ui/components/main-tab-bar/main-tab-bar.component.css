@@ -1,67 +1,52 @@
-:host {
-    display: block;
+:host { display: block; min-width: 0; }
+.tab-bar { display: grid; gap: .18rem; }
+.ui-burger { display: none; }
+.tab-bar ms-button { min-width: 0; }
+.tab-bar .material-symbols-outlined { font-size: 1.21rem; }
+.tab-bar ms-button[aria-selected="true"] {
+    color: var(--section-tab-ink);
+    background: var(--section-tab-active);
+    box-shadow: inset 0 0 0 1px var(--color-ms-border);
 }
-
-.tab-bar {
-    display: flex;
-    gap: 0.625rem;
-    overflow-x: auto;
-    padding: 0.35rem;
-    border: 1px solid var(--color-ms-border);
-    border-radius: 0.5rem;
-    background:
-        linear-gradient(180deg, var(--color-ms-white-alpha-04), var(--color-ms-white-alpha-015)),
-        color-mix(in oklab, var(--color-ms-surface), transparent 12%);
-    scrollbar-width: none;
-}
-
-.tab-bar::-webkit-scrollbar {
-    display: none;
-}
-
-ms-button {
-    min-width: max-content;
-    flex: 1 0 auto;
-}
-
-@media (max-width: 900px) {
-    .tab-bar {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.45rem;
-        overflow: visible;
-        padding: 0.28rem;
-    }
-
-    ms-button {
-        min-width: 0;
-        min-height: 2.8rem;
-        padding: 0;
-    }
-
-    ms-button .ms-btn__content {
-        gap: 0;
-    }
-
-    ms-button .material-symbols-outlined {
-        font-size: 1.45rem;
-    }
-
-    .tab-bar__label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
-    }
-}
-
 @media (min-width: 901px) {
-    ms-button {
-        flex: 1 1 0;
+    :host {
+        position: sticky; top: .6rem; z-index: 12;
+        align-self: start; width: var(--sidebar); padding: .15rem .45rem .45rem 0;
+        overflow: hidden; border-right: 1px solid var(--color-ms-border);
     }
+    .tab-bar ms-button { justify-content: flex-start; min-height: 40px; padding: 0 .65rem; }
+    .tab-bar { --button-content-justify: flex-start; --button-content-margin: 0; --button-content-gap: .6rem; }
+    .ui-burger {
+        display: flex; align-items: center; flex-direction: row-reverse; justify-content: space-between;
+        gap: .65rem; width: 100%; min-height: 38px; margin-bottom: .2rem; padding: 0 .7rem;
+        border: 0; border-radius: .7rem; background: transparent; color: var(--color-ms-light-dark);
+        font: inherit; font-size: .81rem; font-weight: 650; cursor: pointer;
+    }
+    .ui-burger:hover { background: var(--color-ms-white-alpha-06); }
+    .ui-burger:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+    .ui-burger-glyph { display: flex; flex-direction: column; justify-content: space-between; width: 16px; height: 12px; }
+    .ui-burger-glyph i { height: 1.5px; background: currentColor; border-radius: 2px; transition: transform 180ms ease; }
+    :host(.ui-drawer-open) .ui-burger-glyph i:first-child,
+    :host(.ui-drawer-open) .ui-burger-glyph i:last-child { width: 8px; transform-origin: left center; }
+    :host(.ui-drawer-open) .ui-burger-glyph i:first-child { transform: translateY(5px) rotate(-40deg); }
+    :host(.ui-drawer-open) .ui-burger-glyph i:last-child { transform: translateY(-5px) rotate(40deg); }
+    :host(:not(.ui-drawer-open)) .ui-burger {
+        flex-direction: column; justify-content: center; gap: 4px; width: calc(100% - 8px);
+        min-height: 44px; margin: 8px 4px 7px; padding: 4px 0; font-size: .65rem;
+    }
+    :host(:not(.ui-drawer-open)) .tab-bar { --button-content-justify: center; --button-content-margin: auto; }
+    :host(:not(.ui-drawer-open)) .tab-bar__label { display: none; }
 }
+@media (max-width: 900px) {
+    :host { position: fixed; z-index: 20; inset: auto 0 0; }
+    .tab-bar {
+        grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+        padding: .3rem .4rem calc(.3rem + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--color-ms-border); background: var(--color-ms-surface-raised);
+        box-shadow: 0 -4px 14px var(--color-ms-black-alpha-12);
+        --button-content-direction: column; --button-content-gap: .15rem;
+    }
+    .tab-bar ms-button { min-height: 50px; padding: 0; border: 0; border-radius: .72rem; }
+    .tab-bar__label { font-size: .68rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ui-burger-glyph i { transition: none; } }

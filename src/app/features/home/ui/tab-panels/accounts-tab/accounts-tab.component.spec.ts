@@ -93,9 +93,9 @@ describe('AccountsTabComponent', () => {
 
         expect(host.querySelector('ms-account-list-panel')).not.toBeNull();
         expect(host.querySelector('ms-account-transfer-panel')).not.toBeNull();
-        expect(host.textContent ?? '').toContain('Счета и балансы');
+        expect(host.textContent ?? '').toContain('Сводный баланс');
         expect(host.textContent ?? '').toContain('-25,00 Br');
-        expect(host.textContent ?? '').toContain('К списанию');
+        expect(host.textContent ?? '').toContain('Списать');
     });
 
     it('shows one balance series per currency and explains transfers separately from the peak', () => {

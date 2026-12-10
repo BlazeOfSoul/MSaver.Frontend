@@ -5,6 +5,7 @@ import {
     computed,
     inject,
     signal,
+    viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
@@ -52,10 +53,11 @@ const TRANSACTION_SEARCH_MAX_LENGTH = 100;
     ],
     providers: [HomeDashboardStore],
     templateUrl: './home-page.component.html',
-    styleUrls: ['./home-page.component.css', './home-page.part-2.css'],
+    styleUrls: ['./home-page.component.css', './home-page.part-2.css', './home-page.navigation.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePageComponent {
+    private readonly overview = viewChild(OverviewTabComponent);
     readonly authStore = inject(AuthStore);
     readonly dashboard = inject(HomeDashboardStore);
     private readonly authService = inject(AuthService);
@@ -114,6 +116,14 @@ export class HomePageComponent {
     readonly filteredTagGroups = this.dashboard.filteredTagGroups;
     readonly toolbarAccountOptions = this.dashboard.toolbarAccountOptions;
     readonly accountOptions = this.dashboard.accountOptions;
+    readonly operationAccountOptions = computed(() =>
+        this.dashboard.accounts().map((account) => ({
+            value: account.id,
+            label: account.name,
+            description: account.currencyLabel,
+            color: account.color,
+        })),
+    );
     readonly balanceDisplayOptions = this.dashboard.balanceDisplayOptions;
     readonly selectedBalanceDisplayAccountId = this.dashboard.selectedBalanceDisplayAccountId;
     readonly applicationCurrencyCode = this.dashboard.applicationCurrencyCode;
@@ -191,6 +201,12 @@ export class HomePageComponent {
 
     setActiveTab(tab: HomeTabId): void {
         this.dashboard.setActiveTab(tab);
+    }
+
+    goHome(): void {
+        this.setActiveTab('overview');
+        this.overview()?.setActiveSubtab('current');
+        window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
     openSettings(): void {

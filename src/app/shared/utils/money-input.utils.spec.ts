@@ -22,6 +22,19 @@ describe('money input utils', () => {
         expect(parseMoneyInputAmount('not-a-number')).toBe(0);
     });
 
+    it.each(['12abc', '1e3', '0x10', '1,2.3', '1 23', '1,2 34', '1\n2'])(
+        'rejects the entire malformed amount %s',
+        (value) => expect(parseMoneyInputAmount(value)).toBe(0),
+    );
+
+    it('accepts grouped and partially typed decimal values', () => {
+        expect(parseMoneyInputAmount('1\u202f234\u00a0567,50')).toBe(1234567.5);
+        expect(parseMoneyInputAmount('  ,7  ')).toBe(.7);
+        expect(parseMoneyInputAmount('12,')).toBe(12);
+        expect(parseMoneyInputAmount(12.345)).toBe(12.35);
+        expect(parseMoneyInputAmount('99999999999999999999')).toBe(0);
+    });
+
     it('removes the zero mask only while editing an empty amount', () => {
         expect(normalizeMoneyInputText('0.0012,5', true, 0)).toBe('12,5');
         expect(normalizeMoneyInputText('0.0012,5', false, 0)).toBe('0.0012,5');

@@ -12,7 +12,7 @@ import { Button } from '../../../../../shared/ui/button/button';
     standalone: true,
     imports: [Button, DatePipe],
     templateUrl: './sessions-panel.component.html',
-    styleUrl: './sessions-panel.component.css',
+    styleUrls: ['./sessions-panel.component.css', './sessions-panel.list.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionsPanelComponent {

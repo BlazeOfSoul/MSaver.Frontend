@@ -34,3 +34,14 @@
     margin-top: 0.25rem;
     color: var(--color-ms-light-dark);
 }
+.accounts-layout { min-width:0; gap:.8rem; }
+.accounts-layout > .panel, .accounts-layout > .account-overview {
+    gap:.75rem; min-width:0; padding:clamp(.75rem,2vw,1.05rem);
+    border:1px solid var(--color-ms-border); border-radius:.8rem;
+    background:var(--color-ms-surface-raised); box-shadow:none;
+}
+.accounts-layout .panel__header h2, .accounts-layout .account-overview h2 { font-size:1.02rem; }
+.accounts-layout .account-overview__totals { grid-template-columns:minmax(0,1fr) minmax(0,auto); gap:.7rem; }
+.accounts-layout .account-overview__change { text-align:end; }
+.accounts-layout .account-overview__totals strong { font-size:clamp(1rem,2vw,1.3rem); }
+.accounts-layout .account-overview__header p { margin:.18rem 0 0; }

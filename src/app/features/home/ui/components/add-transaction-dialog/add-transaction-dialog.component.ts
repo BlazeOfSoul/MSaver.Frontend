@@ -20,6 +20,8 @@ import {
 } from '../../../../../shared/utils/money-input.utils';
 import { TransactionDraft } from '../../home-page.models';
 
+import { TransactionTypeSlider } from './transaction-type-slider';
+
 @Component({
     selector: 'ms-add-transaction-dialog',
     standalone: true,
@@ -30,6 +32,7 @@ import { TransactionDraft } from '../../home-page.models';
         DialogShellComponent,
         InputComponent,
         SelectComponent,
+        TransactionTypeSlider,
     ],
     templateUrl: './add-transaction-dialog.component.html',
     styleUrls: ['./add-transaction-dialog.component.css', './add-transaction-dialog.part-2.css'],
@@ -69,25 +72,28 @@ export class AddTransactionDialogComponent {
     readonly normalizedCurrencyCode = computed(
         () => this.currencyCode().trim().toUpperCase() || 'BYN',
     );
-    readonly categoryOptions = computed(() => {
-        const options =
-            this.draft().type === 'income'
-                ? this.incomeCategoryOptions()
-                : this.expenseCategoryOptions();
-
-        return options;
-    });
+    readonly categoryOptions = computed(() =>
+        this.draft().type === 'income'
+            ? this.incomeCategoryOptions()
+            : this.expenseCategoryOptions(),
+    );
     readonly canSave = computed(
         () =>
-            this.hasAccounts() &&
             !this.saving() &&
-            !!this.draft().accountId &&
-            !!this.draft().categoryId &&
+            this.accountOptions().some((account) => account.value === this.draft().accountId) &&
+            this.categoryOptions().some((category) => category.value === this.draft().categoryId) &&
+            Number.isFinite(this.draft().amount) &&
             this.draft().amount > 0 &&
             this.dateTimeValid(),
     );
 
     constructor() {
+        effect(() => {
+            if (!this.open()) {
+                this.dateTimeValid.set(true);
+                this.amountEditing.set(false);
+            }
+        });
         effect(() => {
             const amount = this.draft().amount;
 
@@ -95,6 +101,11 @@ export class AddTransactionDialogComponent {
                 this.amountText.set(this.formatMoneyAmount(amount));
             }
         });
+    }
+
+    submit(event: Event): void {
+        event.preventDefault();
+        if (this.canSave()) this.save.emit();
     }
 
     formatMoneyAmount(value: number): string {

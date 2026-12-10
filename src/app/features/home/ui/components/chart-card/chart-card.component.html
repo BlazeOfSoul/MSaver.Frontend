@@ -1,4 +1,8 @@
-<article class="chart-card" [class.chart-card--embedded]="embedded()">
+<article
+    class="chart-card"
+    [class.chart-card--embedded]="embedded()"
+    [class.chart-card--empty]="!hasData"
+>
     @if (!embedded()) {
         <header class="chart-card__header">
             <div>
@@ -14,18 +18,19 @@
         [class.chart-card__body--selectable]="selectablePoints() && hasData"
         [style.height.px]="height()"
     >
-        <canvas #canvas role="img" [attr.aria-label]="title() + '. ' + subtitle()"></canvas>
+        <canvas
+            #canvas
+            role="img"
+            [attr.aria-label]="title() + '. ' + subtitle()"
+            [attr.aria-hidden]="!hasData ? 'true' : null"
+        ></canvas>
 
         @if (!hasData) {
-            <div class="chart-card__empty">
-                <span class="material-symbols-outlined">monitoring</span>
-                <strong>Пока нет данных для графика</strong>
-                <p>Добавьте операции или выберите другой период.</p>
-            </div>
+            <p class="chart-card__empty-message" data-chart-empty>Нет данных за выбранный период</p>
         }
     </div>
 
-    @if (type() === 'doughnut' && labels().length) {
+    @if (type() === 'doughnut' && labels().length && hasData) {
         <ms-chart-breakdown
             [items]="breakdown().items"
             [slices]="breakdown().slices"
@@ -34,7 +39,7 @@
             [itemLabel]="itemLabel()"
         />
     }
-    @if (showValues() && labels().length) {
+    @if (showValues() && labels().length && hasData) {
         <details class="chart-values">
             <summary>Показать точные значения</summary>
             <div class="chart-values__scroll">

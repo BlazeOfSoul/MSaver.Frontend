@@ -1,103 +1,66 @@
-@media (max-width: 767px) {
-    .main-header {
-        gap: 0.75rem;
-    }
-
-    .main-header__top,
-    .main-header__bottom {
-        gap: 0.65rem;
-    }
-
-    .main-header__top {
-        flex-wrap: nowrap;
-        align-items: flex-start;
-    }
-
-    .main-header__brand {
-        flex: 1 1 auto;
-    }
-
+@media (max-width: 900px) {
     .main-header__actions {
-        align-self: flex-start;
-        gap: 0.4rem;
         margin-left: auto;
+        gap: 0.3rem;
     }
-
-    .main-header__bottom {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        align-items: center;
-    }
-
-    .brand-mark {
-        width: 3.45rem;
-        height: 3.45rem;
-    }
-
-    .brand-mark img {
-        width: 3.75rem;
-        height: 3.75rem;
-        object-fit: contain;
-    }
-
-    .brand-name,
-    .period-label {
-        font-size: 0.94rem;
-    }
-
-    .brand-name,
-    .brand-caption {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .brand-caption {
-        font-size: 0.74rem;
-    }
-
     .period-switcher {
-        min-width: 0;
         width: 100%;
-        flex: 0 1 auto;
-        padding: 0.4rem;
-        gap: 0.6rem;
+        padding: 0 0.2rem;
+        border: 1px solid var(--color-ms-border);
+        border-radius: 0.65rem;
+        background: var(--color-ms-surface);
     }
-
-    .logout-button {
-        width: 2.35rem;
-        min-width: 2.35rem;
-        height: 2.35rem;
-        min-height: 2.35rem;
+    .main-header .period-switcher ms-button,
+    .main-header .main-header__actions ms-button {
+        height: 44px;
+        width: 44px;
+        min-height: 44px;
+        min-width: 44px;
         padding: 0;
-        white-space: nowrap;
     }
-
-    .logout-button .material-symbols-outlined {
-        font-size: 1rem;
+    .logout-button__label,
+    .transaction-add-label {
+        display: none;
     }
-
-    .logout-button__label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
+    .main-header .main-header__bottom .add-transaction-button.ms-btn {
+        --fab-size: 48px;
+        --fab-fill: color-mix(
+            in srgb,
+            var(--color-ms-surface-elevated) 82%,
+            var(--color-ms-primary)
+        );
+        --fab-edge: color-mix(in srgb, var(--color-ms-primary) 50%, var(--color-ms-border-strong));
+        position: fixed;
+        right: max(1rem, env(safe-area-inset-right, 0px));
+        bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px));
+        z-index: 19;
+        width: var(--fab-size);
+        min-width: var(--fab-size);
+        height: var(--fab-size);
+        min-height: var(--fab-size);
         padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
+        border-radius: 50%;
+        border: 1px solid var(--fab-edge);
+        color: var(--fab-ink);
+        background: var(--fab-fill);
+        box-shadow:
+            inset 0 1px 0 var(--color-ms-white-alpha-08),
+            0 2px 5px var(--color-ms-black-alpha-18);
+        touch-action: manipulation;
     }
-
-    .add-transaction-button {
-        width: 100%;
-        min-width: 0;
-        min-height: 3rem;
-        padding-inline: 1rem;
+    .main-header .transaction-plus {
+        width: 22px;
+        height: 22px;
     }
-
-    .add-transaction-button .material-symbols-outlined {
-        display: block;
-        font-size: 1.25rem;
+    .main-header .add-transaction-button.ms-btn:focus-visible {
+        outline-offset: 3px;
+    }
+    .main-header .add-transaction-button.ms-btn:active {
+        transform: scale(0.96);
+    }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+    .main-header .main-header__bottom .add-transaction-button.ms-btn:active {
+        transform: none;
     }
 }

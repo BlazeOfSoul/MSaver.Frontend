@@ -1,0 +1,92 @@
+.order-overview .category-order-viewport {
+    max-block-size: 8.4375rem;
+}
+.ui-order-expand,
+.ui-order-collapse,
+.order-editor__switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.28rem;
+    min-height: 36px;
+    padding: 0.2rem 0.55rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--color-ms-light-dark);
+    font: inherit;
+    font-size: 0.83rem;
+    font-weight: 580;
+    line-height: 1.2;
+    cursor: pointer;
+}
+.ui-order-expand {
+    margin-inline-start: auto;
+}
+.ui-order-expand .material-symbols-outlined,
+.ui-order-collapse .material-symbols-outlined {
+    font-size: 1.05rem;
+}
+:is(.ui-order-expand, .ui-order-collapse, .order-editor__switch):focus-visible {
+    outline: 2px solid var(--color-ms-primary);
+    outline-offset: -2px;
+}
+@media (hover: hover) {
+    :is(.ui-order-expand, .ui-order-collapse, .order-editor__switch):hover {
+        color: var(--color-ms-light);
+        background: var(--color-ms-white-alpha-05);
+    }
+}
+.order-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+.order-editor__groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.order-editor__switch {
+    gap: 0.36rem;
+}
+.order-editor__switch[aria-pressed='true'] {
+    color: var(--color-ms-light);
+    background: color-mix(in oklab, var(--color-ms-light) 7%, var(--color-ms-surface));
+}
+.order-editor__count {
+    opacity: 0.8;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+.order-editor .category-order-sections {
+    grid-template-columns: minmax(0, 1fr);
+}
+.order-editor .category-order-viewport {
+    max-block-size: clamp(12rem, 49svh, 27rem);
+    overscroll-behavior-y: contain;
+}
+.ui-order-panel .category-order-section[hidden],
+.ui-order-panel .category-order-section__header[hidden] {
+    display: none;
+}
+@media (max-width: 759px), (pointer: coarse) {
+    .ui-order-expand,
+    .ui-order-collapse,
+    .order-editor__switch {
+        min-height: 44px;
+    }
+    .order-editor__switch {
+        padding-inline: 0.42rem;
+    }
+    .order-editor .category-order-viewport {
+        max-block-size: clamp(10rem, 43svh, 22rem);
+    }
+}
+@media (max-width: 360px) {
+    .ui-order-collapse {
+        padding-inline: 0.3rem;
+    }
+    .ui-order-collapse .material-symbols-outlined {
+        display: none;
+    }
+}

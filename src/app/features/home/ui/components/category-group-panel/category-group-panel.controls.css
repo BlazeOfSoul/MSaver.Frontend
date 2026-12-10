@@ -1,0 +1,71 @@
+.ui-category-count {
+    display: inline-flex;
+    gap: 0.24rem;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.55rem;
+    padding: 0.13rem 0.38rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-ms-light) 7%, transparent);
+    color: var(--color-ms-light-dark);
+    font-size: 0.78rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+.ui-cat-foot,
+.ui-cat-pages {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.ui-cat-foot {
+    border-top: 1px solid var(--color-ms-border);
+}
+.ui-cat-pages {
+    justify-content: flex-end;
+    color: var(--color-ms-light-dark);
+    font-size: 0.79rem;
+    font-variant-numeric: tabular-nums;
+}
+.ui-cat-pages > span {
+    margin-right: auto;
+}
+.ui-cat-toggle,
+.ui-cat-pages button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 0.4rem;
+    border: 0;
+    border-radius: 0.6rem;
+    color: var(--color-ms-light-dark);
+    background: transparent;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 620;
+    cursor: pointer;
+}
+.ui-cat-toggle .material-symbols-outlined,
+.ui-cat-pages .material-symbols-outlined {
+    font-size: 1.12rem;
+}
+.ui-cat-toggle:hover,
+.ui-cat-pages button:hover {
+    color: var(--color-ms-light);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.ui-cat-toggle:focus-visible,
+.ui-cat-pages button:focus-visible {
+    outline: 2px solid currentColor;
+}
+.ui-cat-pages button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+.ui-cat-foot .ui-category-edit {
+    font-size: 0.81rem;
+    font-weight: 570;
+}

@@ -94,7 +94,11 @@ describe('SettingsTabComponent', () => {
         expect(fixture.nativeElement.textContent).toContain(
             'Уведомления включены для этого устройства и браузера.',
         );
-        expect(fixture.nativeElement.textContent).toContain('Отключить на этом устройстве');
+        expect(
+            fixture.nativeElement
+                .querySelector('.settings-hero ms-button')
+                ?.getAttribute('aria-label'),
+        ).toBe('Отключить на этом устройстве');
     });
 
     it('disables only the current browser subscription', async () => {
@@ -111,7 +115,11 @@ describe('SettingsTabComponent', () => {
         expect(fixture.nativeElement.textContent).toContain(
             'Уведомления отключены на этом устройстве.',
         );
-        expect(fixture.nativeElement.textContent).toContain('Включить на этом устройстве');
+        expect(
+            fixture.nativeElement
+                .querySelector('.settings-hero ms-button')
+                ?.getAttribute('aria-label'),
+        ).toBe('Включить на этом устройстве');
     });
 
     it('explains when browser permission blocks notifications', async () => {

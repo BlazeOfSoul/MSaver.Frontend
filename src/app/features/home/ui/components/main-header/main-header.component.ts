@@ -13,6 +13,7 @@ export class MainHeaderComponent {
     monthLabel = input.required<string>();
     userName = input<string | null>(null);
 
+    home = output<void>();
     previousMonth = output<void>();
     nextMonth = output<void>();
     addTransaction = output<void>();

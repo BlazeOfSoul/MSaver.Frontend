@@ -1,116 +1,73 @@
-:host,
-.transfer-form,
-.transfer-flow,
-.transfer-panel,
-.transfer-field,
-.transfer-rate {
+:host, .transfer-form, .transfer-field {
     display: grid;
     min-width: 0;
 }
-
-:host,
+:host { gap: 1rem; }
 .transfer-form {
-    gap: 1rem;
+    --transfer-height: 38px;
+    --outgoing: color-mix(in srgb, var(--color-ms-danger) 72%, #ffab69);
+    --incoming: color-mix(in srgb, var(--color-ms-primary) 52%, #94ffe2);
+    row-gap: 1.125rem;
+    container: transfer-layout / inline-size;
 }
-
-.transfer-form,
-.transfer-flow {
-    min-width: 0;
+:host-context([data-theme=light]) .transfer-form {
+    --outgoing: color-mix(in srgb, var(--color-ms-danger) 84%, #9d4500);
+    --incoming: var(--color-ms-primary);
 }
-
-.transfer-flow,
-.transfer-form {
-    gap: 0.75rem;
+.transfer-form > * { min-width: 0; }
+.exchange-submit { justify-self: end; min-width: 8rem; }
+.field-error, .transfer-rate__hint { margin: 0; font-size: .8rem; line-height: 1.35; }
+.field-error { color: var(--color-ms-danger); }
+.transfer-rate__hint { color: var(--color-ms-light-dark); }
+.exchange-rate-hint, .exchange-sr-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    margin: -1px;
+    padding: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
-
-.transfer-form > *,
-.transfer-flow > *,
-.transfer-panel > * {
-    min-width: 0;
-}
-
-.transfer-panel {
-    gap: 0.75rem;
-    align-content: start;
-    padding: 0.95rem;
-    border: 1px solid var(--color-ms-white-alpha-07);
-    border-radius: 0.5rem;
-    background:
-        linear-gradient(180deg, var(--color-ms-white-alpha-045), var(--color-ms-white-alpha-015)),
-        var(--color-ms-white-alpha-025);
-}
-
-.transfer-panel__heading {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    min-width: 0;
-}
-
-.transfer-panel__heading > .material-symbols-outlined {
-    display: inline-flex;
-    width: 2.35rem;
-    height: 2.35rem;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0.5rem;
-    font-size: 1.25rem;
-}
-
-.transfer-panel--from .transfer-panel__heading > .material-symbols-outlined {
-    color: color-mix(in oklab, var(--color-ms-danger), white 16%);
-    background: color-mix(in oklab, var(--color-ms-danger), transparent 86%);
-}
-
-.transfer-panel--to .transfer-panel__heading > .material-symbols-outlined {
-    color: color-mix(in oklab, var(--color-ms-primary), white 16%);
-    background: color-mix(in oklab, var(--color-ms-primary), transparent 86%);
-}
-
-.transfer-panel__heading div {
-    display: grid;
-    gap: 0.12rem;
-    min-width: 0;
-}
-
-.transfer-panel__heading strong {
-    color: var(--color-ms-light);
-    font-size: 0.98rem;
-    line-height: 1.2;
-}
-
-.transfer-panel__heading small,
-.transfer-amount-card small,
-.transfer-conversion-card__copy small,
 .accounts-empty {
+    display: grid;
+    box-sizing: border-box;
+    justify-items: center;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: .4rem;
+    padding: 1rem .75rem;
+    border-radius: .5rem;
+    background: var(--color-ms-white-alpha-025);
     color: var(--color-ms-light-dark);
-    font-size: 0.8rem;
+    font-size: .8rem;
     line-height: 1.35;
+    text-align: center;
 }
-
-.transfer-direction {
-    display: flex;
-    width: 2.5rem;
-    min-height: 2.5rem;
-    align-items: center;
-    justify-content: center;
-    justify-self: center;
-    border: 1px solid color-mix(in oklab, var(--color-ms-primary), transparent 72%);
-    border-radius: 999px;
-    color: color-mix(in oklab, var(--color-ms-primary), white 14%);
+.accounts-empty__icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid color-mix(in oklab, var(--color-ms-primary), transparent 68%);
+    border-radius: .65rem;
     background: color-mix(in oklab, var(--color-ms-primary), transparent 88%);
+    color: color-mix(in oklab, var(--color-ms-primary), white 18%);
 }
-
-.transfer-direction .material-symbols-outlined {
-    font-size: 1.25rem;
-    transform: rotate(90deg);
+.accounts-empty__icon span { font-size: 1.35rem; line-height: 1; }
+.accounts-empty__copy { display: grid; justify-items: center; gap: .3rem; width: min(100%, 24rem); min-width: 0; }
+.accounts-empty__copy strong {
+    max-width: 20rem;
+    color: var(--color-ms-light);
+    font-size: .86rem;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
 }
-
-.transfer-amount-card {
-    gap: 0.45rem;
-    min-height: 5.8rem;
-    align-content: center;
-    padding: 0.75rem 0.85rem;
-    border-radius: 0.5rem;
+.accounts-empty p { width: 100%; margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 900px), (pointer: coarse) {
+    .transfer-form { --transfer-height: 44px; }
+}
+@media (max-width: 660px) {
+    .exchange-submit { justify-self: stretch; min-height: 44px; }
 }

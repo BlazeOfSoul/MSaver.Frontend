@@ -33,36 +33,31 @@ describe('Analytics overview panel responsive styles', () => {
         );
     });
 
-    it('splits the mobile analytics view tabs into three equal columns', () => {
-        const mobileTabsRule = styles.match(
-            /@media\s*\(max-width:\s*900px\)\s*\{[\s\S]*?\.analytics-view-tabs\s*\{(?<body>[^}]*)\}/,
+    it('uses the shared equal-width switcher for the three analytics views', () => {
+        const shared = readFileSync(
+            join(process.cwd(), 'src/app/shared/ui/section-tabs/section-tabs.css'),
+            'utf8',
         );
-
-        expect(mobileTabsRule?.groups?.['body']).toContain(
-            'grid-template-columns: repeat(3, minmax(0, 1fr))',
+        const template = readFileSync(
+            join(
+                process.cwd(),
+                'src/app/features/home/ui/components/analytics-overview-panel/analytics-overview-panel.component.html',
+            ),
+            'utf8',
         );
-        expect(mobileTabsRule?.groups?.['body']).not.toContain(
-            'grid-template-columns: repeat(4, minmax(0, 1fr))',
-        );
+        expect(template).toMatch(/<ms-section-tabs\s+class="analytics-view-tabs"/);
+        expect(shared).toMatch(/grid-auto-columns:\s*minmax\(0,\s*1fr\)/);
+        expect(styles).not.toContain('.analytics-view-tabs {');
     });
 
-    it('splits the analytics view tabs into three equal columns by default', () => {
-        const tabsRule = styles.match(/\.analytics-view-tabs\s*\{(?<body>[^}]*)\}/);
-
-        expect(tabsRule?.groups?.['body']).toContain('display: grid');
-        expect(tabsRule?.groups?.['body']).toContain(
-            'grid-template-columns: repeat(3, minmax(0, 1fr))',
+    it('keeps the account filter and the export button in one row on small screens', () => {
+        expect(styles).toMatch(
+            /\.analytics-toolbar\.analytics-account-filter\s*\{[^}]*display:\s*flex/s,
         );
-    });
-    it('stacks the account filter and full-width export button on phones', () => {
-        const mobileToolbar = styles.match(
-            /@media\s*\(max-width:\s*640px\)\s*\{[\s\S]*?\.analytics-toolbar\s*\{(?<body>[^}]*)\}/,
+        const exportButton = styles.match(
+            /\.analytics-account-filter > \.analytics-toolbar__export\s*\{([^}]*)\}/,
         );
-        const mobileExport = styles.match(
-            /@media\s*\(max-width:\s*640px\)\s*\{[\s\S]*?\.analytics-toolbar__export\s*\{(?<body>[^}]*)\}/,
-        );
-
-        expect(mobileToolbar?.groups?.['body']).toContain('grid-template-columns: minmax(0, 1fr)');
-        expect(mobileExport?.groups?.['body']).toContain('width: 100%');
+        expect(exportButton?.[1]).toContain('flex: none;');
+        expect(styles).not.toMatch(/\.analytics-toolbar__export\s*\{[^}]*width:\s*100%/);
     });
 });

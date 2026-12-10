@@ -2,6 +2,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined');
 @import 'tailwindcss';
 
+
+
 @theme {
     --color-ms-primary: #1fb47f;
     --color-ms-primary-soft: #77d8b3;
@@ -711,7 +713,7 @@ ms-input .ms-input-shell {
     display: flex;
     min-width: 0;
     max-width: 100%;
-    min-height: 54px;
+    min-height: var(--control-height, 54px);
     align-items: center;
     overflow: hidden;
     border: 1px solid var(--color-ms-border);
@@ -836,7 +838,7 @@ ms-input .ms-input-action .material-symbols-outlined {
 
 ms-input input {
     min-width: 0;
-    min-height: 52px;
+    min-height: var(--input-height, 52px);
     width: 100%;
     flex-grow: 1;
     padding: 0 16px;
@@ -901,11 +903,11 @@ ms-input input.invalid::placeholder {
 
 @media (max-width: 420px) {
     ms-input .ms-input-shell {
-        min-height: 50px;
+        min-height: var(--control-height, 50px);
     }
 
     ms-input input {
-        min-height: 48px;
+        min-height: var(--input-height, 48px);
         font-size: 16px;
     }
 }

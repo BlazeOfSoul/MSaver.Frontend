@@ -828,6 +828,13 @@ describe('HomePageComponent', () => {
             fixture.componentInstance.transferBetweenAccounts();
         });
 
+        fixture.componentInstance.updateTransferDraft({
+            ...fixture.componentInstance.transferDraft(),
+            amount: 0.01,
+            rate: 0.1,
+        });
+        fixture.componentInstance.transferBetweenAccounts();
+
         expect(homeApi.createTransfer).not.toHaveBeenCalled();
     });
 
@@ -880,6 +887,17 @@ describe('HomePageComponent', () => {
         expect(homeApi.getAccounts.mock.calls.length).toBe(initialAccountCalls);
         expect(homeApi.getCurrentUser.mock.calls.length).toBe(initialCurrentUserCalls);
         expect(homeApi.getCategories.mock.calls.length).toBe(initialCategoryCalls);
+
+        const component = fixture.componentInstance;
+        expect(component.accounts().find(a => a.id === 'from-account')?.currentBalance).toBeUndefined();
+        homeApi.getAccounts.mockReturnValue(of(page([
+            account({ id: 'from-account', currentBalance: 400 }),
+            account({ id: 'to-account', currencyCode: 'EUR', currentBalance: 310 }),
+        ])));
+        component.setActiveTab('accounts');
+        expect(component.accounts().find(a => a.id === 'from-account')?.currentBalance).toBe(400);
+        expect(component.accounts().find(a => a.id === 'to-account')?.currentBalance).toBe(310);
+        expect(homeApi.getAccounts.mock.calls.length).toBe(initialAccountCalls + 1);
     });
 
     it('loads 25 latest transactions by default for the overview journal', () => {
@@ -2778,17 +2796,24 @@ describe('HomePageComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-        const deleteButtons = host.querySelectorAll<HTMLElement>('[data-testid="delete-account"]');
-
-        expect(deleteButtons).toHaveLength(1);
+        const actions = host.querySelectorAll<HTMLButtonElement>('[data-testid="account-actions"]');
+        expect(actions).toHaveLength(2);
+        actions[0].click();
+        fixture.detectChanges();
+        expect(host.querySelector('[data-testid="delete-account"]')).toBeNull();
+        const selectDelete = () => {
+            actions[1].click();
+            fixture.detectChanges();
+            host.querySelector<HTMLButtonElement>('[data-testid="delete-account"]')!.click();
+            fixture.detectChanges();
+        };
 
         const initialAccountCalls = homeApi.getAccounts.mock.calls.length;
         const initialUserCalls = homeApi.getCurrentUser.mock.calls.length;
         const initialCategoryCalls = homeApi.getCategories.mock.calls.length;
         const initialTagListCalls = homeApi.getTags.mock.calls.length;
         const initialTagDetailsCalls = homeApi.getTagById.mock.calls.length;
-        deleteButtons[0].click();
-        fixture.detectChanges();
+        selectDelete();
 
         expect(homeApi.deleteAccount).not.toHaveBeenCalled();
         expect(host.querySelector('[role="dialog"]')?.textContent).toContain('Карта');
@@ -2796,8 +2821,7 @@ describe('HomePageComponent', () => {
         fixture.detectChanges();
         expect(homeApi.deleteAccount).not.toHaveBeenCalled();
 
-        deleteButtons[0].click();
-        fixture.detectChanges();
+        selectDelete();
         host.querySelector<HTMLElement>('[data-testid="confirm-delete-account"]')!.click();
 
         expect(homeApi.deleteAccount).toHaveBeenCalledTimes(1);
@@ -3041,6 +3065,8 @@ describe('HomePageComponent', () => {
             homeApi.getTags,
         ];
         const before = trackedReads.map((read) => read.mock.calls.length);
+        host.querySelector<HTMLButtonElement>('[data-testid="account-actions"]')!.click();
+        fixture.detectChanges();
         host.querySelector<HTMLElement>('[data-testid="rename-account"]')!.click();
         fixture.detectChanges();
         const dialog = host.querySelector<HTMLElement>('ms-name-color-dialog')!;
@@ -5733,7 +5759,9 @@ describe('HomePageComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
 
-        host.querySelector<HTMLButtonElement>('[data-testid="edit-transaction"]')?.click();
+        host.querySelector<HTMLButtonElement>('.compact-trigger')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('[data-testid="edit-transaction"]')!.click();
         fixture.detectChanges();
 
         expect(host.querySelector('.dialog')).not.toBeNull();

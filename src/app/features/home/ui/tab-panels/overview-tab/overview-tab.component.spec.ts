@@ -164,7 +164,7 @@ describe('OverviewTabComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
         const rows = Array.from(host.querySelectorAll<HTMLTableRowElement>('tbody tr'));
-        const firstCategory = rows[0].querySelector<HTMLElement>('.transaction-category');
+        const firstCategory = rows[0].querySelector<HTMLElement>('.compact-category');
 
         expect(rows).toHaveLength(3);
         expect(rows[0].textContent ?? '').toContain('Salary');
@@ -226,11 +226,11 @@ describe('OverviewTabComponent', () => {
         const host = fixture.nativeElement as HTMLElement;
 
         expect(host.textContent ?? '').toContain('05.06.2026, 14:37');
-        expect(host.querySelector('.transaction-name__description')?.textContent).toContain(
+        expect(host.querySelector('.compact-name')?.textContent).toContain(
             'Long description with the full payment context',
         );
-        expect(host.querySelector('.transaction-details')).toBeNull();
-        expect(host.querySelector('[data-testid="toggle-transaction-details"]')).toBeNull();
+        expect(host.querySelector('.compact-details')).toBeNull();
+        expect(host.querySelector('.compact-trigger')?.getAttribute('aria-expanded')).toBe('false');
     });
 
     it('emits the selected transaction item when editing starts', () => {
@@ -246,7 +246,9 @@ describe('OverviewTabComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
 
-        host.querySelector<HTMLButtonElement>('[data-testid="edit-transaction"]')?.click();
+        host.querySelector<HTMLButtonElement>('.compact-trigger')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('[data-testid="edit-transaction"]')!.click();
 
         expect(editSpy).toHaveBeenCalledWith(editable);
     });
@@ -262,6 +264,8 @@ describe('OverviewTabComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
+        host.querySelector<HTMLButtonElement>('.compact-trigger')!.click();
+        fixture.detectChanges();
         const editButton = host.querySelector<HTMLButtonElement>(
             '[data-testid="edit-transaction"]',
         );
@@ -279,37 +283,6 @@ describe('OverviewTabComponent', () => {
         );
     });
 
-    it('keeps mobile transaction actions in one inline row with readable buttons', () => {
-        fixture.componentRef.setInput('transactions', [
-            transaction({
-                id: 'editable',
-                title: 'Market',
-            }),
-        ]);
-
-        fixture.detectChanges();
-
-        const host = fixture.nativeElement as HTMLElement;
-        const actions = host.querySelector<HTMLElement>('.transactions-table__actions');
-        const editButton = host.querySelector<HTMLElement>('[data-testid="edit-transaction"]');
-        const deleteButton = host.querySelector<HTMLElement>('[data-testid="delete-transaction"]');
-        const editLabel = editButton?.querySelector<HTMLElement>('.transaction-edit-action__label');
-        const deleteLabel = deleteButton?.querySelector<HTMLElement>(
-            '.transaction-delete-action__label',
-        );
-
-        expect(actions?.classList.contains('transactions-table__actions--inline')).toBe(true);
-        expect(actions?.classList.contains('transactions-table__actions--with-edit')).toBe(true);
-        expect(editButton?.classList.contains('transaction-action-button')).toBe(true);
-        expect(editButton?.classList.contains('transaction-edit-action--readable')).toBe(true);
-        expect(deleteButton?.classList.contains('transaction-action-button')).toBe(true);
-        expect(deleteButton?.classList.contains('transaction-delete-action--readable')).toBe(true);
-        expect(editLabel?.classList.contains('sr-only')).toBe(false);
-        expect(editLabel?.textContent?.trim()).toBe('Изменить');
-        expect(deleteLabel?.classList.contains('sr-only')).toBe(false);
-        expect(deleteLabel?.textContent?.trim()).toBe('Удалить');
-    });
-
     it('renders no row actions for transfer transaction rows', () => {
         fixture.componentRef.setInput('transactions', [
             transaction({
@@ -322,44 +295,10 @@ describe('OverviewTabComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-        const actions = host.querySelector<HTMLElement>('.transactions-table__actions');
-
-        expect(actions?.classList.contains('transactions-table__actions--inline')).toBe(true);
-        expect(actions?.classList.contains('transactions-table__actions--split')).toBe(true);
-        expect(actions?.classList.contains('transactions-table__actions--with-edit')).toBe(false);
-        expect(actions?.querySelectorAll('ms-button')).toHaveLength(0);
-    });
-
-    it('does not render edit action for transfer transaction rows', () => {
-        fixture.componentRef.setInput('transactions', [
-            transaction({
-                id: 'transfer',
-                categoryType: 'TransferExpense',
-                title: 'Transfer',
-            }),
-        ]);
-
+        host.querySelector<HTMLButtonElement>('.compact-trigger')!.click();
         fixture.detectChanges();
-
-        const host = fixture.nativeElement as HTMLElement;
-
-        expect(host.querySelector('[data-testid="edit-transaction"]')).toBeNull();
-    });
-
-    it('does not render delete action for transfer transaction rows', () => {
-        fixture.componentRef.setInput('transactions', [
-            transaction({
-                id: 'transfer',
-                categoryType: 'TransferExpense',
-                title: 'Transfer',
-            }),
-        ]);
-
-        fixture.detectChanges();
-
-        const host = fixture.nativeElement as HTMLElement;
-
-        expect(host.querySelector('[data-testid="delete-transaction"]')).toBeNull();
+        expect(host.querySelector('.compact-details')).not.toBeNull();
+        expect(host.querySelector('.compact-actions')).toBeNull();
     });
 
     it('paginates transactions in compact pages', () => {

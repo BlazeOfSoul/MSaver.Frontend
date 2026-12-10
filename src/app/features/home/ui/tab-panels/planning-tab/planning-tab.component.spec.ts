@@ -143,31 +143,58 @@ describe('PlanningTabComponent', () => {
         fixture.detectChanges();
 
         const rows = Array.from(
-            (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.recurring-row'),
+            (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.combo-plan'),
         );
-        const dueActions = rows[0].querySelector<HTMLElement>('.recurring-row__actions');
-        const futureActions = rows[1].querySelector<HTMLElement>('.recurring-row__actions');
-
-        expect(rows[0].classList.contains('recurring-row--due')).toBe(true);
-        expect(dueActions?.querySelector('.recurring-row__confirm')).not.toBeNull();
-        expect(dueActions?.querySelector('.recurring-row__skip')).not.toBeNull();
+        const dueActions = rows[0].querySelector<HTMLElement>('.combo-plan-due');
         expect(
-            dueActions?.querySelector('.recurring-row__confirm')?.getAttribute('aria-label'),
+            dueActions?.querySelector('[aria-label^="Подтвердить"]')?.getAttribute('aria-label'),
         ).toContain(due.description);
-        expect(dueActions?.querySelectorAll('.recurring-row__delete')).toHaveLength(1);
-        expect(rows[1].classList.contains('recurring-row--due')).toBe(false);
-        expect(
-            rows[1].querySelector('.recurring-row__copy .recurring-row__status')?.textContent,
-        ).toContain('Ожидается');
-        expect(futureActions?.querySelector('.recurring-row__confirm')).toBeNull();
-        expect(futureActions?.querySelector('.recurring-row__skip')).toBeNull();
-        expect(
-            futureActions?.querySelector('.recurring-row__delete')?.getAttribute('aria-label'),
-        ).toContain(future.description);
-        expect(futureActions?.querySelectorAll('.recurring-row__delete')).toHaveLength(1);
-        expect(futureActions?.querySelector('.recurring-row__delete')?.textContent).toContain(
-            'Удалить',
-        );
+        expect(dueActions?.querySelector('[aria-label^="Пропустить"]')).not.toBeNull();
+        expect(rows[1].querySelector('.combo-plan-due')).toBeNull();
+        expect(rows[1].querySelector('.plan-upcoming-status')?.textContent).toContain('Ожидается');
+
+        for (const [index, item] of [due, future].entries()) {
+            rows[index].querySelector<HTMLButtonElement>('[data-plan-more]')!.click();
+            fixture.detectChanges();
+            expect(rows[index].querySelector('[data-plan-edit]')).not.toBeNull();
+            const deletion = rows[index].querySelector('[data-plan-delete]');
+            expect(deletion?.getAttribute('aria-label')).toContain(item.description);
+            expect(deletion?.textContent).toContain('Удалить');
+        }
+    });
+
+    it('dismisses schedule actions with Escape, restores the trigger, and preserves edit and delete commands', () => {
+        fixture.componentRef.setInput('view', 'recurring');
+        fixture.detectChanges();
+        const item = recurring();
+        component.recurringTransactions.set([item]);
+        component.openRecurringPlanning();
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const more = host.querySelector<HTMLButtonElement>('[data-plan-more]')!;
+        const open = () => { more.focus(); more.click(); fixture.detectChanges(); };
+        open();
+        const edit = host.querySelector<HTMLButtonElement>('[data-plan-edit]')!;
+        expect(edit.closest('[role="group"]')?.id).toBe(more.getAttribute('aria-controls'));
+        edit.focus();
+        edit.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        fixture.detectChanges();
+        expect(more.getAttribute('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(more);
+        open();
+        host.querySelector<HTMLButtonElement>('[data-plan-edit]')!.click();
+        fixture.detectChanges();
+        expect(component.editingRecurring()?.id).toBe(item.id);
+        component.cancelRecurringEdit();
+        fixture.detectChanges();
+        open();
+        host.querySelector<HTMLButtonElement>('[data-plan-delete]')!.click();
+        fixture.detectChanges();
+        expect(component.pendingConfirmation()?.title).toContain(item.description);
+        expect(api.deleteRecurringTransaction).not.toHaveBeenCalled();
+        component.confirmPendingAction();
+        expect(api.deleteRecurringTransaction).toHaveBeenCalledOnce();
+        expect(api.deleteRecurringTransaction).toHaveBeenCalledWith(item.id);
     });
 
     it('makes an occurrence actionable on the clock tick and stops the clock after destroy', async () => {
@@ -192,11 +219,11 @@ describe('PlanningTabComponent', () => {
 
         const confirmButton = () =>
             (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
-                '.recurring-row__confirm',
+                '.combo-plan-due [aria-label^="Подтвердить"]',
             );
         const passiveStatus = () =>
             (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
-                '.recurring-row__status',
+                '.plan-upcoming-status',
             );
 
         expect(confirmButton()).toBeNull();
@@ -263,7 +290,7 @@ describe('PlanningTabComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
         expect(host.querySelector('.budget-row--over')).not.toBeNull();
-        expect(host.querySelector('.recurring-row')).toBeNull();
+        expect(host.querySelector('.combo-plan')).toBeNull();
         expect(
             host.querySelector('.budget-row ms-button.ms-btn-outline.ms-btn-danger'),
         ).not.toBeNull();
@@ -282,14 +309,19 @@ describe('PlanningTabComponent', () => {
         expect(host.querySelector('.budget-row')).toBeNull();
         expect(host.querySelector('.planning-launcher')).not.toBeNull();
         expect(host.textContent).toContain('1 активная операция');
-        expect(host.querySelector('.recurring-row')).toBeNull();
+        expect(host.querySelector('.combo-plan')).toBeNull();
         expect(host.querySelectorAll('.planning-notification-toggle__input')).toHaveLength(0);
 
         component.openRecurringPlanning();
         fixture.detectChanges();
 
         expect(host.querySelector('.planning-recurring-dialog')).not.toBeNull();
-        expect(host.querySelector('.recurring-row')).not.toBeNull();
+        expect(host.querySelector('.combo-plan')).not.toBeNull();
+        const add = host.querySelector<HTMLButtonElement>('.ui-plan-toggle')!;
+        expect(add.getAttribute('aria-expanded')).toBe('false');
+        add.click();
+        fixture.detectChanges();
+        expect(add.getAttribute('aria-expanded')).toBe('true');
         expect(host.querySelectorAll('.planning-notification-toggle__input')).toHaveLength(1);
         expect(host.textContent).not.toContain('Включить уведомления');
     });
@@ -476,9 +508,8 @@ describe('PlanningTabComponent', () => {
         ).toBe(true);
         expect(confirmationButtons[0].classList.contains('ms-btn-ghost')).toBe(true);
         expect(confirmationButtons[1].classList.contains('ms-btn-danger')).toBe(true);
-        expect(
-            confirmationDialog?.querySelector('.planning-confirm-dialog__icon--danger'),
-        ).not.toBeNull();
+        expect(confirmationDialog?.getAttribute('aria-labelledby')).toBe('planning-confirm-title');
+        expect(confirmationDialog?.querySelector('#planning-confirm-title')?.textContent).toMatch(/удал/i);
 
         component.closeConfirmation();
         fixture.detectChanges();

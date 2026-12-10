@@ -24,37 +24,3 @@
 .planning-form--recurring {
     scroll-margin-block: 1rem;
 }
-
-@media (max-width: 640px) {
-    .recurring-row__copy strong {
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-    .recurring-row__copy span {
-        line-height: 1.5;
-        overflow-wrap: anywhere;
-    }
-}
-
-@media (max-width: 400px) {
-    .recurring-row {
-        padding: 0.72rem;
-    }
-
-    .recurring-row__actions {
-        gap: 0.3rem;
-    }
-
-    .recurring-row__actions ms-button.ms-btn.ms-btn-sm {
-        padding-inline: 0.25rem;
-        font-size: 0.8125rem;
-        letter-spacing: -0.01em;
-        white-space: nowrap;
-    }
-}
-
-@media (max-width: 350px) {
-    .recurring-row__actions ms-button.ms-btn.ms-btn-sm {
-        padding-inline: 0.125rem;
-    }
-}

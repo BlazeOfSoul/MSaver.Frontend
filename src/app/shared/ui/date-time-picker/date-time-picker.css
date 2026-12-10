@@ -24,7 +24,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     width: 100%;
-    min-height: 52px;
+    min-height: var(--control-height, 52px);
     align-items: center;
     gap: 0.75rem;
     padding: 0 0.875rem;

@@ -50,14 +50,14 @@ describe('AnalyticsOverviewPanelComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
         const cards = Array.from(host.querySelectorAll('.metric-card'));
-        const tabs = Array.from(host.querySelectorAll('.analytics-view-tabs ms-button'));
+        const tabs = Array.from(host.querySelectorAll('.analytics-view-tabs [role="tab"]'));
 
         expect(cards).toHaveLength(2);
         expect(cards[0].textContent ?? '').toContain('Доходы');
         expect(cards[0].textContent ?? '').toContain('1 000 Br');
         expect(cards[1].textContent ?? '').toContain('Расходы');
-        expect(tabs[0].classList.contains('ms-btn-active')).toBe(true);
-        expect(tabs[1].classList.contains('ms-btn-active')).toBe(false);
+        expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+        expect(tabs[1].getAttribute('aria-selected')).toBe('false');
         expect(tabs[0].querySelector('.material-symbols-outlined')?.textContent?.trim()).toBe(
             'calendar_month',
         );
@@ -73,7 +73,7 @@ describe('AnalyticsOverviewPanelComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
 
-        host.querySelectorAll<HTMLElement>('.analytics-view-tabs ms-button')[2]?.click();
+        host.querySelectorAll<HTMLElement>('.analytics-view-tabs [role="tab"]')[2]?.click();
         fixture.componentInstance.accountChange.emit('main');
 
         expect(viewSpy).toHaveBeenCalledWith('tables');

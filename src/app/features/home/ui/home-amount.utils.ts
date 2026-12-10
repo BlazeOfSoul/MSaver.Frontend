@@ -1,3 +1,4 @@
+import { roundMoneyInputAmount } from '../../../shared/utils/money-input.utils';
 import { resolveCurrencyPrecision } from './home-formatters';
 
 export function isPositiveFiniteAmount(amount: number): boolean {
@@ -29,4 +30,15 @@ export function parseInitialAccountBalance(text: string, currencyCode: string) {
     return Number.isSafeInteger(Math.round(amount * 10 ** precision))
         ? { amount, error: '' }
         : { amount: 0, error: 'Сумма слишком большая.' };
+}
+
+export function calculateTransferReceiveAmount(
+    withdrawAmount: number,
+    receiveRate: number,
+): number {
+    if (!withdrawAmount || withdrawAmount <= 0 || receiveRate <= 0) {
+        return 0;
+    }
+
+    return roundMoneyInputAmount(withdrawAmount * receiveRate);
 }

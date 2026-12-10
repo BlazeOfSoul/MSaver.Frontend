@@ -1,26 +1,7 @@
-<article class="panel">
-    <div class="panel__header">
-        <div>
-            <h2>Счета и балансы</h2>
-            <p>Карты, наличные и резервы с балансом в своей валюте.</p>
-        </div>
-
-        <ms-button
-            appearance="icon"
-            variant="primary"
-            size="lg"
-            data-testid="open-account-dialog"
-            [disabled]="saving()"
-            (onClick)="openAccountDialog()"
-            aria-label="Добавить счёт"
-        >
-            <span class="material-symbols-outlined">add</span>
-        </ms-button>
-    </div>
-
+<article class="panel accounts-summary-panel">
     <div class="accounts-summary" aria-label="Сводный баланс">
         <div class="accounts-summary__copy">
-            <span class="accounts-summary__label">Сводный баланс</span>
+            <h2 class="accounts-summary__label">Сводный баланс</h2>
             <strong
                 class="accounts-summary__value"
                 [class.accounts-summary__value--negative]="summaryBalanceValue() < 0"
@@ -28,22 +9,26 @@
                 {{ summaryBalanceLabel() }}
             </strong>
         </div>
-        <span class="accounts-summary__helper">Все счета в валюте приложения</span>
-    </div>
 
-    <ms-button
-        appearance="outline"
-        variant="neutral"
-        data-testid="open-account-order"
-        [disabled]="saving() || !allAccounts().length"
-        (onClick)="isOrderDialogOpen.set(true)"
-    >
-        <span class="material-symbols-outlined" aria-hidden="true">sort</span> Порядок счетов
-    </ms-button>
+        <ms-button
+            class="section-add-button"
+            appearance="icon"
+            variant="primary"
+            size="lg"
+            data-testid="open-account-dialog"
+            [disabled]="saving()"
+            (onClick)="openAccountDialog()"
+            aria-label="Добавить счёт"
+            title="Добавить счёт"
+        >
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        </ms-button>
+    </div>
 
     <div class="accounts-toolbar">
         <ms-select
             [options]="accountFilterOptions()"
+            [valueWrap]="true"
             [value]="selectedAccountId()"
             (valueChange)="accountChange.emit($event)"
         ></ms-select>
@@ -53,61 +38,116 @@
             prefixIcon="search"
             placeholder="Поиск по названию или валюте"
         ></ms-input>
+
+        <button
+            type="button"
+            class="account-order"
+            data-testid="open-account-order"
+            [disabled]="saving() || !allAccounts().length"
+            (click)="isOrderDialogOpen.set(true)"
+            aria-label="Порядок счетов"
+            title="Порядок счетов"
+        >
+            <span class="material-symbols-outlined" aria-hidden="true">sort</span>Порядок
+        </button>
     </div>
 
     @if (accounts().length) {
         <div class="accounts-grid">
             @for (account of accounts(); track account.id) {
-                <article class="account-card" [style.--account-color]="account.color">
-                    <div class="account-card__top">
-                        <span class="account-card__icon">
-                            <span class="material-symbols-outlined">account_balance_wallet</span>
-                        </span>
-                        <strong>{{ account.name }}</strong>
-
-                        <div class="account-card__actions">
-                            @if (account.isPrimary) {
-                                <span class="account-card__badge">Основной</span>
-                            }
-
-                            <ms-button
-                                appearance="icon"
-                                variant="neutral"
-                                size="sm"
-                                data-testid="rename-account"
-                                [disabled]="saving()"
-                                (onClick)="openRenameDialog(account)"
-                                aria-label="Изменить счёт"
-                            >
-                                <span class="material-symbols-outlined">edit</span>
-                            </ms-button>
-
-                            @if (!account.isPrimary) {
-                                <ms-button
-                                    appearance="icon"
-                                    variant="danger"
-                                    size="sm"
-                                    data-testid="delete-account"
-                                    [disabled]="saving()"
-                                    (onClick)="openDeleteDialog(account)"
-                                    aria-label="Удалить счёт"
-                                >
-                                    <span class="material-symbols-outlined">delete</span>
-                                </ms-button>
-                            }
-                        </div>
-                    </div>
-
-                    <span class="account-card__currency">{{ account.currencyLabel }}</span>
-                    <strong
-                        class="account-card__balance"
-                        [class.account-card__balance--negative]="account.balanceValue < 0"
-                    >
-                        {{ account.balanceLabel }}
-                    </strong>
-                    <span class="account-card__change">
-                        За месяц: {{ account.monthChangeLabel }}
+                <article class="account-row" [style.--account-color]="account.color">
+                    <span class="account-mark" aria-hidden="true">
+                        <span class="material-symbols-outlined">account_balance_wallet</span>
                     </span>
+                    <div class="account-name">
+                        <strong>{{ account.name }}</strong>
+                        <small [attr.title]="account.currencyLabel"
+                            >{{ account.currencyCode }}
+                            @if (account.isPrimary) {
+                                <span class="account-primary">Основной</span>
+                            }
+                        </small>
+                    </div>
+                    <div class="account-money">
+                        <strong
+                            class="account-amount"
+                            [class.negative]="account.balanceValue < 0"
+                            >{{ account.balanceLabel }}</strong
+                        >
+                        <span
+                            class="account-change"
+                            [attr.title]="'Изменение за месяц: ' + account.monthChangeLabel"
+                        >
+                            <span class="material-symbols-outlined" aria-hidden="true">{{
+                                account.monthChangeValue > 0
+                                    ? 'trending_up'
+                                    : account.monthChangeValue < 0
+                                      ? 'trending_down'
+                                      : 'trending_flat'
+                            }}</span>
+                            <span class="account-sr">Изменение за месяц</span
+                            >{{ account.monthChangeLabel }}
+                        </span>
+                    </div>
+                    <div
+                        class="account-menu-group"
+                        #group
+                        (focusout)="closeMenuOnBlur($event, group)"
+                        (keydown.escape)="closeMenu(trigger); $event.stopPropagation()"
+                    >
+                        <button
+                            type="button"
+                            #trigger
+                            data-testid="account-actions"
+                            class="row-actions-trigger"
+                            [attr.aria-label]="'Действия со счётом «' + account.name + '»'"
+                            [attr.aria-expanded]="openActions() === account.id"
+                            [disabled]="saving()"
+                            [attr.aria-controls]="
+                                openActions() === account.id
+                                    ? 'account-actions-' + account.id
+                                    : null
+                            "
+                            (click)="toggleAccountMenu(account, trigger)"
+                        >
+                            <span class="material-symbols-outlined" aria-hidden="true"
+                                >more_horiz</span
+                            >
+                        </button>
+                        @if (openActions() === account.id) {
+                            <div
+                                class="row-actions-popover"
+                                role="group"
+                                [class.row-actions-popover--above]="placeMenuAbove()"
+                                [attr.aria-label]="'Действия со счётом «' + account.name + '»'"
+                                [id]="'account-actions-' + account.id"
+                            >
+                                <button
+                                    type="button"
+                                    data-testid="rename-account"
+                                    [disabled]="saving()"
+                                    (click)="closeMenu(trigger); openRenameDialog(account)"
+                                >
+                                    <span class="material-symbols-outlined" aria-hidden="true"
+                                        >edit</span
+                                    >Название и цвет
+                                </button>
+                                @if (!account.isPrimary) {
+                                    <button
+                                        type="button"
+                                        class="row-actions-destructive"
+                                        data-testid="delete-account"
+                                        [disabled]="saving()"
+                                        (click)="closeMenu(trigger); openDeleteDialog(account)"
+                                    >
+                                        <span class="material-symbols-outlined" aria-hidden="true"
+                                            >delete</span
+                                        >Удалить счёт
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
                 </article>
             }
         </div>

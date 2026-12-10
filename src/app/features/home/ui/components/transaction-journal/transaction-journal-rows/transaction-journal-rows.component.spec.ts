@@ -76,15 +76,15 @@ describe('TransactionJournalRowsComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
         const row = host.querySelector<HTMLTableRowElement>('tbody tr');
-        const category = host.querySelector<HTMLElement>('.transaction-category');
-        const amount = host.querySelector<HTMLElement>('.transactions-table__amount strong');
+        const category = host.querySelector<HTMLElement>('.compact-category');
+        const amount = host.querySelector<HTMLElement>('.compact-amount');
 
         expect(row?.textContent ?? '').toContain('Salary');
         expect(category?.style.getPropertyValue('--category-color')).toBe('#23c78b');
         expect(amount?.getAttribute('data-tone')).toBe('income');
     });
 
-    it('renders the category as the row title and shows the description inline', () => {
+    it('shows description first with its category alongside', () => {
         hostComponent.transactions.set([
             transaction({
                 title: 'Food',
@@ -96,13 +96,9 @@ describe('TransactionJournalRowsComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-        const operation = host.querySelector<HTMLElement>('.transaction-name');
-        const title = operation?.querySelector('strong');
-        const inlineDescription = operation?.querySelector('.transaction-name__description');
-
-        expect(title?.textContent?.trim()).toBe('Food');
-        expect(inlineDescription?.textContent?.trim()).toBe('Coffee with team');
-        expect(host.querySelector('.transaction-details-row')).toBeNull();
+        expect(host.querySelector('.compact-name')?.textContent?.trim()).toBe('Coffee with team');
+        expect(host.querySelector('.compact-category')?.textContent).toContain('Food');
+        expect(host.querySelector('.compact-details')).toBeNull();
     });
 
     it('renders debt category badges and helper text', () => {
@@ -119,10 +115,12 @@ describe('TransactionJournalRowsComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-        const category = host.querySelector<HTMLElement>('.transaction-category');
+        const category = host.querySelector<HTMLElement>('.compact-category');
 
+        host.querySelector<HTMLButtonElement>('.compact-trigger')!.click();
+        fixture.detectChanges();
         expect(category?.textContent).toContain('Мне вернули долг');
-        expect(category?.textContent).toContain('Мне должны');
+        expect(host.querySelector('.detail-debt')?.textContent).toContain('Мне должны');
         expect(host.textContent).toContain('Деньги пришли, мне должны меньше');
     });
 
@@ -139,14 +137,23 @@ describe('TransactionJournalRowsComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
 
-        host.querySelector<HTMLButtonElement>('[data-testid="edit-transaction"]')?.click();
+        host.querySelector<HTMLButtonElement>('.compact-trigger')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('[data-testid="edit-transaction"]')!.click();
         host.querySelector<HTMLButtonElement>('[data-testid="delete-transaction"]')?.click();
 
         expect(hostComponent.editTransaction).toHaveBeenCalledWith(editable);
         expect(hostComponent.deleteTransaction).toHaveBeenCalledWith('editable');
         expect(host.querySelectorAll('[data-testid="edit-transaction"]')).toHaveLength(1);
         expect(host.querySelectorAll('[data-testid="delete-transaction"]')).toHaveLength(1);
-        expect(host.querySelector('[data-testid="toggle-transaction-details"]')).toBeNull();
+        const triggers = host.querySelectorAll<HTMLButtonElement>('.compact-trigger');
+        triggers[1].click();
+        fixture.detectChanges();
+        expect(triggers[0].getAttribute('aria-expanded')).toBe('false');
+        expect(triggers[1].getAttribute('aria-expanded')).toBe('true');
+        expect(host.querySelectorAll('.compact-details')).toHaveLength(1);
+        expect(host.querySelector('.compact-actions')).toBeNull();
+        expect(document.getElementById(triggers[1].getAttribute('aria-controls')!)).not.toBeNull();
     });
 
     it('keeps expense rows editable when the category type is missing', () => {
@@ -161,6 +168,8 @@ describe('TransactionJournalRowsComponent', () => {
 
         const host = fixture.nativeElement as HTMLElement;
 
+        host.querySelector<HTMLButtonElement>('.compact-trigger')!.click();
+        fixture.detectChanges();
         expect(host.querySelector('[data-testid="edit-transaction"]')).not.toBeNull();
         expect(host.querySelector('[data-testid="delete-transaction"]')).not.toBeNull();
     });

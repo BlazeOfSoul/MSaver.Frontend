@@ -1,126 +1,152 @@
-.transactions-table__actions {
-    display: table-cell;
-    width: 13.75rem;
-    justify-content: flex-end;
-    gap: 0.4rem;
+.compact-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 0.32rem 0.55rem;
+    padding: 0.25rem 0.7rem;
+    background: var(--color-ms-white-alpha-035);
+    border-top: 1px solid var(--color-ms-border);
 }
-
-ms-button.transaction-edit-action,
-ms-button.transaction-delete-action {
-    min-width: 6.35rem;
-}
-
-ms-button.transaction-edit-action {
-    min-width: 6.75rem;
-}
-
-.transaction-action-button .material-symbols-outlined {
-    flex: 0 0 auto;
-}
-
-.transaction-edit-action__label,
-.transaction-delete-action__label {
-    font-size: 0.78rem;
-    font-weight: 700;
-}
-
-.transaction-actions {
+.detail-facts {
+    min-width: 0;
     display: flex;
-    justify-content: flex-end;
-    gap: 0.4rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.13rem 0.95rem;
+}
+.detail-fact {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.32rem;
+    line-height: 1.2;
+    color: var(--color-ms-light-dark);
+    font-size: 0.81rem;
+}
+.detail-fact > .material-symbols-outlined {
+    flex: none;
+    font-size: 0.95rem;
+}
+.detail-fact > span:last-child {
+    overflow-wrap: anywhere;
+}
+.fact-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.compact-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(8rem, max-content);
+    align-items: center;
+    gap: 0.45rem;
+    justify-self: end;
+}
+.compact-actions .material-symbols-outlined {
+    font-size: 1rem;
+}
+.detail-debt {
+    grid-column: 1/-1;
+    margin: 0;
+    color: var(--color-ms-light-dark);
+    font-size: 0.8rem;
 }
 
 @media (max-width: 900px) {
-    .transaction-actions {
-        display: contents;
-    }
-
-    :host,
-    :host tr,
-    :host td {
-        width: 100%;
-    }
-
-    :host {
-        display: grid;
-        gap: 0.65rem;
-    }
-
-    :host tr {
-        position: relative;
-        display: grid;
-        gap: 0.55rem;
-        padding: 0.85rem;
-        border: 1px solid var(--color-ms-white-alpha-06);
-        border-radius: 0.5rem;
-        background: var(--color-ms-white-alpha-03);
-    }
-
-    :host td {
-        display: grid;
-        grid-template-columns: 5.2rem minmax(0, 1fr);
-        gap: 0.75rem;
+    .compact-operation {
+        position: static;
         padding: 0;
-        text-align: left;
+        border-radius: 0;
+        background: transparent;
     }
-
-    :host td::before {
-        content: attr(data-label);
-        color: var(--color-ms-light-dark);
-        font-size: 0.72rem;
-        font-weight: 800;
-        text-transform: uppercase;
+    .compact-trigger {
+        grid-template-columns: minmax(0, 1fr) max-content 0.8rem;
+        grid-template-areas: 'name amount arrow' 'category date arrow';
+        gap: 0.13rem 0.45rem;
+        padding: 0.62rem 0.12rem;
     }
-
-    .transactions-table__amount {
-        text-align: left;
+    .compact-name {
+        grid-area: name;
     }
-
-    .transactions-table__actions {
-        display: grid;
-        width: 100%;
-        align-items: center;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.45rem;
-        box-sizing: border-box;
-        padding-top: 0.2rem;
-        padding-left: 0;
+    .compact-category {
+        grid-area: category;
     }
-
-    .transactions-table__actions.transactions-table__actions--with-edit {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .compact-amount {
+        grid-area: amount;
     }
-
-    .transactions-table__actions--split {
-        justify-items: stretch;
+    .compact-date {
+        grid-area: date;
+        text-align: right;
+        font-size: 0.75rem;
     }
-
-    .transactions-table__actions::before {
+    .compact-date-short,
+    .compact-only-small {
+        display: inline;
+    }
+    .compact-date-long,
+    .compact-account,
+    .compact-only-wide {
         display: none;
     }
-
-    .transactions-table__actions ms-button {
-        min-width: 0;
+    .compact-arrow {
+        grid-area: arrow;
     }
-
-    .transactions-table__actions .transaction-action-button {
+    .compact-trigger[aria-expanded='true'] {
+        grid-template-areas: 'category amount arrow';
+        row-gap: 0.4rem;
+    }
+    .compact-trigger[aria-expanded='true'] .compact-category {
+        color: var(--color-ms-light);
+        font-size: 1rem;
+        font-weight: 650;
+    }
+    .compact-trigger[aria-expanded='true'] .compact-name {
+        grid-area: 2 / 1 / 3 / -1;
+        font-size: 1.0625rem;
+        font-weight: 550;
+        line-height: 1.45;
+    }
+    .compact-trigger[aria-expanded='true'] :is(.compact-name--fallback, .compact-only-small, .compact-date) {
+        display: none;
+    }
+    .compact-trigger[aria-expanded='true'] .compact-only-wide {
+        display: inline;
+    }
+    .compact-details {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.65rem;
+        padding: 0.6rem 0 0.7rem;
+    }
+    .detail-facts {
+        gap: 0.4rem 1rem;
+    }
+    .detail-fact {
+        max-width: 100%;
+        gap: 0.4rem;
+        font-size: 0.9375rem;
+        line-height: 1.4;
+    }
+    .detail-fact > .material-symbols-outlined {
+        font-size: 1.0625rem;
+    }
+    .detail-debt {
+        font-size: 0.9375rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+    .compact-details .compact-actions {
+        order: 1;
+        width: 100%;
+        grid-auto-flow: row;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+    .compact-actions ms-button {
         width: 100%;
         min-width: 0;
-        height: 2.75rem;
-        min-height: 2.75rem;
-        padding: 0 0.65rem;
-    }
-
-    .transaction-edit-action__label,
-    .transaction-delete-action__label {
-        position: static;
-        width: auto;
-        height: auto;
-        padding: 0;
-        margin: 0;
-        overflow: visible;
-        clip: auto;
-        white-space: nowrap;
-        border: 0;
     }
 }

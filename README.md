@@ -51,6 +51,11 @@ are released separately.
 If a push does not create a workflow run, `Deploy Frontend` can also be started
 manually from GitHub Actions. Verification and deployment only run for `master`.
 
+## Release 0.6.0
+
+О компактном меню, журнале на телефоне и переводах между счетами читайте в
+[заметках о выпуске](docs/release-0.6.0.md).
+
 ## Release 0.5.0
 
 See [release notes](docs/release-0.5.0.md) for historical currency totals,

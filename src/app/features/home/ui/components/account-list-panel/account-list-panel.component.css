@@ -8,85 +8,77 @@
     padding: 1.2rem;
     border: 1px solid var(--color-ms-border);
     border-radius: 0.5rem;
-    background:
-        linear-gradient(180deg, var(--color-ms-white-alpha-05), var(--color-ms-white-alpha-015)),
+    background: linear-gradient(180deg, var(--color-ms-white-alpha-05), var(--color-ms-white-alpha-015)),
         color-mix(in oklab, var(--color-ms-surface-raised), transparent 10%);
-    box-shadow:
-        0 22px 48px var(--color-ms-black-alpha-18),
+    box-shadow: 0 22px 48px var(--color-ms-black-alpha-18),
         inset 0 1px 0 var(--color-ms-white-alpha-04);
-}
-
-.panel__header h2,
-.account-card__top strong,
-.account-card__balance {
-    margin: 0;
-    color: var(--color-ms-light);
-}
-
-.panel__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-}
-
-.panel__header > div {
-    min-width: 0;
-}
-
-.panel__header ms-button {
-    flex: 0 0 auto;
-}
-
-.panel__header p,
-.account-card__currency,
-.account-card__change {
-    margin: 0.25rem 0 0;
-    color: var(--color-ms-light-dark);
-}
-
-.accounts-grid {
-    display: grid;
-    gap: 0.875rem;
-}
-
-.accounts-toolbar {
-    display: grid;
-    gap: 0.75rem;
-}
-
-.accounts-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.95rem 1rem;
-    border: 1px solid color-mix(in oklab, var(--color-ms-primary), transparent 76%);
-    border-radius: 0.5rem;
-    background:
-        linear-gradient(
-            135deg,
-            color-mix(in oklab, var(--color-ms-primary), transparent 90%),
-            transparent 62%
-        ),
-        var(--color-ms-white-alpha-025);
 }
 
 .accounts-summary__copy {
     display: grid;
-    gap: 0.2rem;
     min-width: 0;
 }
 
-.accounts-summary__label,
-.accounts-summary__helper {
+.accounts-summary__value {
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .panel {
+        padding: 0.95rem;
+        border-radius: 0.5rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .accounts-summary {
+        align-items: start;
+        flex-direction: column;
+    }
+}
+
+.accounts-summary-panel {
+    min-width: 0;
+    gap: .68rem;
+    padding: clamp(.75rem,2vw,1.05rem);
+}
+
+.accounts-summary {
+    display: flex;
+    justify-content: space-between;
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--color-ms-border);
+    padding: 0 0 .72rem;
+}
+
+.accounts-summary__copy {
+    gap: .28rem;
+}
+
+.accounts-summary__label {
+    margin: 0;
     color: var(--color-ms-light-dark);
-    font-size: 0.82rem;
+    font-size: .86rem;
+    font-weight: 550;
 }
 
 .accounts-summary__value {
-    color: var(--color-ms-primary);
-    font-size: 1.35rem;
-    line-height: 1.1;
-    overflow-wrap: anywhere;
+    font-size: clamp(1.45rem,3vw,2rem);
+    color: var(--color-ms-light);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.04em;
+}
+
+.accounts-summary__value--negative {
+    color: var(--color-ms-danger);
+}
+
+.accounts-summary ms-button {
+    flex: none;
 }

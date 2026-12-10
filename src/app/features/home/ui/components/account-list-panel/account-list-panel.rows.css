@@ -1,0 +1,167 @@
+.accounts-grid {
+    display: grid;
+}
+
+.accounts-grid {
+    container-type: inline-size;
+    isolation: isolate;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+}
+
+.account-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content) 44px;
+    grid-template-areas: 'mark name money menu';
+    align-items: center;
+    column-gap: .85rem;
+    min-width: 0;
+    padding: .6rem 0;
+}
+
+.account-menu-group {
+    position: relative;
+    grid-area: menu;
+    justify-self: end;
+}
+
+.account-row:has(.row-actions-popover) {
+    z-index: 4;
+}
+
+.account-row + .account-row {
+    border-block-start: 1px solid var(--color-ms-border);
+}
+
+.account-mark {
+    grid-area: mark;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: .65rem;
+    color: var(--account-color);
+    background: color-mix(in srgb, var(--account-color) 12%, transparent);
+}
+
+.account-mark .material-symbols-outlined {
+    font-size: 1.12rem;
+}
+
+.account-name {
+    grid-area: name;
+    display: grid;
+    gap: .22rem;
+    min-width: 0;
+}
+
+.account-name strong {
+    color: var(--color-ms-light);
+    font-size: .95rem;
+    font-weight: 640;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.account-name small {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .4rem;
+    color: var(--color-ms-light-dark);
+    font-size: .74rem;
+    line-height: 1.2;
+}
+
+.account-change {
+    display: flex;
+    flex-wrap: wrap;
+    color: var(--color-ms-light-dark);
+    font-size: .74rem;
+    line-height: 1.2;
+}
+
+.account-primary {
+    font-weight: 650;
+}
+
+.account-primary::before {
+    content: '·';
+    margin-inline-end: .36rem;
+}
+
+.account-money {
+    grid-area: money;
+    min-width: 0;
+    display: grid;
+    align-content: center;
+    justify-items: end;
+    gap: .28rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.account-amount {
+    color: var(--color-ms-light);
+    font-size: 1rem;
+    line-height: 1.18;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+}
+
+.account-amount.negative {
+    color: var(--color-ms-danger);
+}
+
+.account-change {
+    align-items: center;
+    justify-content: flex-end;
+    gap: .24rem;
+    font-weight: 450;
+    overflow-wrap: anywhere;
+}
+
+.account-change .material-symbols-outlined {
+    font-size: .92rem;
+}
+
+.account-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+@container (max-width: 470px) {
+    .account-row {
+        column-gap: .4rem;
+    }
+}
+
+@container (max-width: 470px) {
+    .account-mark {
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: .45rem;
+    }
+}
+
+@container (max-width: 470px) {
+    .account-mark .material-symbols-outlined {
+        font-size: 1rem;
+    }
+}
+
+@container (max-width: 470px) {
+    .account-name strong {
+        font-size: .88rem;
+    }
+}
+
+@container (max-width: 470px) {
+    .account-name small {
+        gap: .12rem .25rem;
+    }
+}

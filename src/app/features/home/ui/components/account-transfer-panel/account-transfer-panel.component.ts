@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
@@ -9,12 +10,12 @@ import {
     signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+
 import { Button } from '../../../../../shared/ui/button/button';
 import { InputComponent } from '../../../../../shared/ui/input/input';
 import { MsSelectOption, SelectComponent } from '../../../../../shared/ui/select/select';
 import { AccountBalanceItem, TransferDraft, TransferRateDraft } from '../../home-page.models';
 import {
-    appendTransferCurrency,
     calculateTransferReceiveAmount,
     calculateTransferWithdrawAmount,
     canSubmitAccountTransfer,
@@ -29,9 +30,16 @@ import {
 @Component({
     selector: 'ms-account-transfer-panel',
     standalone: true,
-    imports: [FormsModule, Button, InputComponent, SelectComponent],
+    imports: [FormsModule, NgTemplateOutlet, Button, InputComponent, SelectComponent],
     templateUrl: './account-transfer-panel.component.html',
-    styleUrls: ['./account-transfer-panel.component.css', './account-transfer-panel.part-2.css'],
+    styleUrls: [
+        './account-transfer-panel.component.css',
+        './account-transfer-panel.details.css',
+        './account-transfer-panel.part-2.css',
+        './account-transfer-panel.equation.css',
+        './account-transfer-panel.route.css',
+        './account-transfer-panel.rate-input.css',
+    ],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountTransferPanelComponent {
@@ -48,6 +56,7 @@ export class AccountTransferPanelComponent {
 
     readonly transferAmountText = signal('0.00');
     readonly transferReceiveAmountText = signal('0.00');
+    readonly swapReversed = signal(false);
     private readonly transferAmountEditing = signal(false);
     private readonly transferReceiveAmountEditing = signal(false);
     private readonly transferRateText = linkedSignal({
@@ -66,6 +75,79 @@ export class AccountTransferPanelComponent {
     readonly toAccount = computed(() =>
         this.allAccounts().find((account) => account.id === this.transferDraft().toAccountId),
     );
+    private readonly balanceNumber = new Intl.NumberFormat('ru-RU', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+    private readonly projectionAvailable = computed(() => {
+        const from = this.fromAccount();
+        const to = this.toAccount();
+        const { amount, rate } = this.transferDraft();
+        return (
+            !!from &&
+            !!to &&
+            from.id !== to.id &&
+            Number.isFinite(amount) &&
+            amount >= 0 &&
+            !this.invalidCredit() &&
+            (!this.usesDifferentCurrencies() ||
+                (rate !== null &&
+                    Number.isFinite(rate) &&
+                    rate > 0 &&
+                    !this.rateLoading() &&
+                    !this.transferRateError()))
+        );
+    });
+    readonly invalidCredit = computed(() => {
+        const { amount, rate } = this.transferDraft();
+        return this.usesDifferentCurrencies() && amount > 0 && rate !== null && rate > 0 &&
+            !this.rateLoading() && !this.transferRateError() && this.calculateReceiveAmount(amount) === 0;
+    });
+    readonly fromBalance = computed(() =>
+        this.balancePreview(this.fromAccount(), -this.transferDraft().amount),
+    );
+    readonly toBalance = computed(() =>
+        this.balancePreview(
+            this.toAccount(),
+            this.calculateReceiveAmount(this.transferDraft().amount),
+        ),
+    );
+
+    private balancePreview(account: AccountBalanceItem | undefined, change: number) {
+        if (!account) return null;
+        const before = account.currentBalance;
+        if (typeof before !== 'number' || !Number.isFinite(before))
+            return { before: '—', after: null };
+        const after =
+            this.projectionAvailable() && Number.isFinite(change)
+                ? (Math.round(before * 100) + Math.round(change * 100)) / 100
+                : null;
+        const display = (amount: number) =>
+            `${this.balanceNumber.format(amount)} ${account.currencyCode}`;
+        return { before: display(before), after: after === null ? null : display(after) };
+    }
+
+    selectTransferAccount(side: 'fromAccountId' | 'toAccountId', accountId: string): void {
+        const draft = this.transferDraft();
+        const other = side === 'fromAccountId' ? 'toAccountId' : 'fromAccountId';
+        if (accountId === draft[other]) {
+            this.swapTransferAccounts();
+        } else {
+            if (accountId !== draft[side]) this.swapReversed.set(false);
+            this.transferDraftChange.emit({ ...draft, [side]: accountId });
+        }
+    }
+
+    swapTransferAccounts(): void {
+        const draft = this.transferDraft();
+        this.swapReversed.update((reversed) => !reversed);
+        this.transferDraftChange.emit({
+            ...draft,
+            fromAccountId: draft.toAccountId,
+            toAccountId: draft.fromAccountId,
+            amount: this.calculateReceiveAmount(draft.amount),
+        });
+    }
     readonly usesDifferentCurrencies = computed(
         () =>
             !!this.fromAccount() &&
@@ -96,21 +178,6 @@ export class AccountTransferPanelComponent {
     readonly transferRateInvalid = computed(
         () => !!this.transferRateText() && this.transferDraft().rate === null,
     );
-    readonly transferReceiveAmountLabel = computed(() => {
-        const amount = this.transferDraft().amount;
-        const toCurrency = this.toAccount()?.currencyCode ?? '';
-        const rate = this.usesDifferentCurrencies() ? this.transferDraft().rate : 1;
-
-        if (!amount || amount <= 0) {
-            return this.appendCurrency('0.00', toCurrency);
-        }
-
-        if (!rate || rate <= 0) {
-            return this.appendCurrency('—', toCurrency);
-        }
-
-        return this.appendCurrency(this.formatMoneyAmount(amount * rate), toCurrency);
-    });
 
     constructor() {
         effect(() => {
@@ -203,7 +270,7 @@ export class AccountTransferPanelComponent {
     displayTransferRate(): string {
         return (
             this.transferRateText() ??
-            displayTransferRate(this.transferDraft().rate, this.isBankRateInverted())
+            displayTransferRate(this.transferDraft().rate, this.isBankRateInverted(), 2)
         );
     }
 
@@ -250,7 +317,4 @@ export class AccountTransferPanelComponent {
         return transferReceiveRate(this.usesDifferentCurrencies(), this.transferDraft().rate);
     }
 
-    private appendCurrency(value: string, currencyCode: string): string {
-        return appendTransferCurrency(value, currencyCode);
-    }
 }

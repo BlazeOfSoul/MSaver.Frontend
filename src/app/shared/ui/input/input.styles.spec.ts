@@ -28,7 +28,9 @@ describe('Input and select mobile text sizing', () => {
         const triggerRule = extractRule(selectStyles, '.ms-select__trigger');
         const searchInputRule = extractRule(selectSearchStyles, '.ms-select__search-input');
 
-        expect(triggerRule).toContain('font-size: 1rem');
+        expect(triggerRule).toContain('font-size: var(--control-type, 1rem)');
+        const mobileStyles = selectStyles.slice(selectStyles.indexOf('@media (max-width: 480px)'));
+        expect(extractRule(mobileStyles, '.ms-select__trigger')).toContain('font-size: 1rem');
         expect(searchInputRule).toContain('font-size: 1rem');
         expect(selectStyles).not.toContain('font-size: 0.92rem');
     });

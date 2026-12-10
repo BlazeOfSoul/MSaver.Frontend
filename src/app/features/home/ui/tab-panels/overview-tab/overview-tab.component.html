@@ -1,39 +1,11 @@
 <section class="overview-layout">
-    <nav class="transaction-subtabs panel" role="tablist" aria-label="Разделы транзакций">
-        <button
-            type="button"
-            class="transaction-subtab"
-            id="transaction-tab-current"
-            role="tab"
-            data-testid="transaction-subtab-current"
-            [class.transaction-subtab--active]="activeSubtab() === 'current'"
-            [attr.aria-selected]="activeSubtab() === 'current'"
-            aria-controls="transaction-panel-current"
-            [tabindex]="activeSubtab() === 'current' ? 0 : -1"
-            (click)="setActiveSubtab('current')"
-            (keydown)="changeSubtabFromKeyboard($event, 'current')"
-        >
-            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
-            <span>Текущие</span>
-        </button>
-
-        <button
-            type="button"
-            class="transaction-subtab"
-            id="transaction-tab-planned"
-            role="tab"
-            data-testid="transaction-subtab-planned"
-            [class.transaction-subtab--active]="activeSubtab() === 'planned'"
-            [attr.aria-selected]="activeSubtab() === 'planned'"
-            aria-controls="transaction-panel-planned"
-            [tabindex]="activeSubtab() === 'planned' ? 0 : -1"
-            (click)="setActiveSubtab('planned')"
-            (keydown)="changeSubtabFromKeyboard($event, 'planned')"
-        >
-            <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
-            <span>Плановые</span>
-        </button>
-    </nav>
+    <ms-section-tabs
+        aria-label="Разделы транзакций"
+        prefix="transaction"
+        [options]="tabs"
+        [selected]="activeSubtab()"
+        (selectedChange)="setActiveSubtab($event)"
+    />
 
     @if (activeSubtab() === 'current') {
         <section
@@ -42,18 +14,6 @@
             role="tabpanel"
             aria-labelledby="transaction-tab-current"
         >
-            <div class="panel__header">
-                <div>
-                    <h2>
-                        Журнал операций
-                        <span class="transaction-count" aria-label="Количество операций">
-                            {{ pagination()?.totalCount ?? transactions().length }}
-                        </span>
-                    </h2>
-                    <p>Доходы, расходы и переводы в выбранном месяце.</p>
-                </div>
-            </div>
-
             <ms-transaction-journal
                 [transactions]="transactions()"
                 [searchControl]="searchControl()"

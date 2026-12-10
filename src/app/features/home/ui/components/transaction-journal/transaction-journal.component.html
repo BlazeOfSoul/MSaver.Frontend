@@ -1,42 +1,61 @@
-<div class="overview-toolbar">
-    <ms-select
-        class="overview-toolbar__account"
-        label="Счёт"
-        [options]="accountOptions()"
-        [value]="selectedAccountId()"
-        [searchable]="true"
-        searchPlaceholder="Найти счёт"
-        emptyText="Счёт не найден"
-        (valueChange)="accountChange.emit($event)"
-    ></ms-select>
-
-    <div class="overview-toolbar__search">
-        <label class="overview-toolbar__label" for="transaction-search">Поиск</label>
+<div class="journal-topline">
+    <h2>
+        Журнал
+        <span
+            class="transaction-count"
+            [attr.aria-label]="'Количество операций: ' + totalItems()"
+            >{{ totalItems() }}</span
+        >
+    </h2>
+    <div class="journal-inline-search">
+        <label class="sr-only" for="transaction-search">Поиск по описанию операции</label>
         <ms-input
-            id="transaction-search"
+            [id]="'transaction-search'"
             autocomplete="off"
             [formControl]="searchControl()"
             prefixIcon="search"
-            placeholder="Поиск по описанию"
+            placeholder="Поиск"
             clearAriaLabel="Очистить поиск по операциям"
         ></ms-input>
     </div>
-
-    <ms-select
-        class="overview-toolbar__page-size"
-        label="На странице"
-        [options]="pageSizeOptions()"
-        [value]="pageSize().toString()"
-        (valueChange)="onPageSizeChange($event)"
-    ></ms-select>
 </div>
+<details class="journal-rail">
+    <summary>
+        <span class="material-symbols-outlined rail-icon" aria-hidden="true">tune</span>
+        <strong>Фильтры</strong>
+        <span class="rail-state">{{ accountLabel() }} · {{ pageSize() }} строк</span>
+        <span class="material-symbols-outlined rail-arrow" aria-hidden="true">expand_more</span>
+    </summary>
+    <div class="rail-fields">
+        <div class="overview-toolbar">
+            <ms-select
+                class="overview-toolbar__account"
+                label="Счёт"
+                [options]="accountOptions()"
+                [value]="selectedAccountId()"
+                [searchable]="true"
+                searchPlaceholder="Найти счёт"
+                emptyText="Счёт не найден"
+                (valueChange)="accountChange.emit($event)"
+            ></ms-select>
+
+            <ms-select
+                class="overview-toolbar__page-size"
+                label="На странице"
+                [options]="pageSizeOptions()"
+                [value]="pageSize().toString()"
+                (valueChange)="onPageSizeChange($event)"
+            ></ms-select>
+        </div>
+    </div>
+</details>
 
 @if (transactions().length) {
     <div class="transactions-table-shell">
         <table class="transactions-table">
             <thead>
                 <tr>
-                    <th scope="col">
+                    <th scope="col" [attr.aria-sort]="ariaSort('date')">
                         <ms-button
                             appearance="sort"
                             variant="neutral"
@@ -46,7 +65,7 @@
                             <span class="material-symbols-outlined">{{ sortIcon('date') }}</span>
                         </ms-button>
                     </th>
-                    <th scope="col">
+                    <th scope="col" [attr.aria-sort]="ariaSort('title')">
                         <ms-button
                             appearance="sort"
                             variant="neutral"
@@ -56,7 +75,7 @@
                             <span class="material-symbols-outlined">{{ sortIcon('title') }}</span>
                         </ms-button>
                     </th>
-                    <th scope="col">
+                    <th scope="col" [attr.aria-sort]="ariaSort('category')">
                         <ms-button
                             appearance="sort"
                             variant="neutral"
@@ -68,7 +87,7 @@
                             </span>
                         </ms-button>
                     </th>
-                    <th scope="col">
+                    <th scope="col" [attr.aria-sort]="ariaSort('account')">
                         <ms-button
                             appearance="sort"
                             variant="neutral"
@@ -80,7 +99,11 @@
                             </span>
                         </ms-button>
                     </th>
-                    <th scope="col" class="transactions-table__amount-head">
+                    <th
+                        scope="col"
+                        [attr.aria-sort]="ariaSort('amount')"
+                        class="transactions-table__amount-head"
+                    >
                         <ms-button
                             appearance="sort"
                             variant="neutral"

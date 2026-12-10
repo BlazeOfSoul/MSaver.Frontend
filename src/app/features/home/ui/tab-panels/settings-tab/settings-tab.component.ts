@@ -27,7 +27,7 @@ import { DeveloperDiaryComponent } from './developer-diary.component';
     standalone: true,
     imports: [Button, SelectComponent, SessionsPanelComponent, DeveloperDiaryComponent],
     templateUrl: './settings-tab.component.html',
-    styleUrl: './settings-tab.component.css',
+    styleUrls: ['./settings-tab.component.css', './settings-tab.preferences.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsTabComponent implements OnInit {

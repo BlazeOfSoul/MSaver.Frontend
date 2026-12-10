@@ -78,6 +78,9 @@ import {
 })
 export class AnalyticsTabComponent {
     private readonly document = inject(DOCUMENT);
+    readonly annualOperationsPresent = computed(() =>
+        this.incomeVsExpense().some((month) => month.income !== 0 || month.expense !== 0),
+    );
 
     metrics = input.required<ReadonlyArray<AnalyticsMetricCard>>();
     incomeVsExpense = input.required<ReadonlyArray<AnalyticsStackedPoint>>();

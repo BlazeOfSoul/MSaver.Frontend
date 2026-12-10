@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { Button } from '../../../../../../shared/ui/button/button';
 import { TransactionItem } from '../../../home-page.models';
 
@@ -14,6 +14,17 @@ import { TransactionItem } from '../../../home-page.models';
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TransactionJournalRowsComponent {
+    readonly expandedId = signal<string | null>(null);
+
+    toggleDetails(id: string): void {
+        this.expandedId.update((current) => (current === id ? null : id));
+    }
+
+    shortDate(dateTime: string): string {
+        const numeric = dateTime.match(/^(\d{2}\.\d{2})\.\d{4},?\s*(\d{2}:\d{2})/);
+        return numeric ? numeric[1] + ' · ' + numeric[2] : dateTime;
+    }
+
     transactions = input.required<ReadonlyArray<TransactionItem>>();
     saving = input(false);
 
@@ -22,10 +33,6 @@ export class TransactionJournalRowsComponent {
 
     isTransactionEditable(transaction: TransactionItem): boolean {
         return !isTransferCategory(transaction.categoryType);
-    }
-
-    canDeleteTransaction(transaction: TransactionItem): boolean {
-        return this.isTransactionEditable(transaction);
     }
 }
 

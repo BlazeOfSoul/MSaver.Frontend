@@ -13,6 +13,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'neutral' | 'success' | 'd
 export type ButtonAppearance =
     | 'solid'
     | 'outline'
+    | 'quiet-outline'
     | 'ghost'
     | 'plain'
     | 'icon'
@@ -37,7 +38,9 @@ export type ButtonType = 'button' | 'submit' | 'reset';
         '[class.ms-btn-success]': 'variant() === "success"',
         '[class.ms-btn-danger]': 'variant() === "danger"',
         '[class.ms-btn-solid]': 'resolvedAppearance() === "solid"',
-        '[class.ms-btn-outline]': 'resolvedAppearance() === "outline"',
+        '[class.ms-btn-outline]':
+            'resolvedAppearance() === "outline" || resolvedAppearance() === "quiet-outline"',
+        '[class.ms-btn-quiet-outline]': 'resolvedAppearance() === "quiet-outline"',
         '[class.ms-btn-ghost]': 'resolvedAppearance() === "ghost"',
         '[class.ms-btn-plain]': 'resolvedAppearance() === "plain"',
         '[class.ms-btn-icon]': 'resolvedAppearance() === "icon"',

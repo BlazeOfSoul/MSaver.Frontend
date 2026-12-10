@@ -1,0 +1,10 @@
+@import './dashboard-controls.css';
+@import './dashboard-charts.css';
+@import './dashboard-tags.css';
+
+app-home-page {
+    --fab-ink: color-mix(in srgb, var(--color-ms-primary-soft) 62%, var(--color-ms-light));
+}
+[data-theme='light'] app-home-page {
+    --fab-ink: color-mix(in srgb, var(--color-ms-primary) 68%, var(--color-ms-light));
+}

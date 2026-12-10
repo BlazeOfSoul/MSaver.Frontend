@@ -1,10 +1,9 @@
-<section aria-labelledby="sessions-title">
+<section class="dense-sessions" aria-labelledby="sessions-title">
     <div class="heading">
         <div class="heading-copy">
             <span class="session-icon material-symbols-outlined" aria-hidden="true">devices</span>
             <div>
                 <h2 id="sessions-title">Активные сеансы</h2>
-                <p>Управляйте доступом к своему профилю.</p>
             </div>
         </div>
         <ms-button
@@ -35,7 +34,7 @@
                     }}</span>
                 </div>
                 <div class="session-copy">
-                    <strong>{{ session.isCurrent ? 'Текущий сеанс' : 'Другой сеанс' }}</strong>
+                    <strong>{{ session.isCurrent ? 'Текущий сеанс' : 'Сеанс' }}</strong>
                     <small>Вход: {{ session.createdAt | date: 'dd.MM.yyyy HH:mm' }}</small>
                 </div>
                 <ms-button
@@ -49,7 +48,7 @@
                         (session.createdAt | date: 'dd.MM.yyyy HH:mm')
                     "
                     (onClick)="revoke(session)"
-                    >{{ session.isCurrent ? 'Выйти здесь' : 'Завершить сеанс' }}</ms-button
+                    >{{ session.isCurrent ? 'Выйти' : 'Завершить' }}</ms-button
                 >
             </article>
         }

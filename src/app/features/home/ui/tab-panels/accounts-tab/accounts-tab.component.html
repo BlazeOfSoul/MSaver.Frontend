@@ -27,12 +27,31 @@
         (accountChange)="accountChange.emit($event)"
     ></ms-account-list-panel>
 
+    <article class="panel">
+        <div class="panel__header">
+            <div>
+                <h2>Перевод между счетами</h2>
+            </div>
+        </div>
+
+        <ms-account-transfer-panel
+            [allAccounts]="allAccounts()"
+            [accountOptions]="accountOptions()"
+            [transferDraft]="transferDraft()"
+            [transferRateError]="transferRateError()"
+            [rateLoading]="rateLoading()"
+            [saving]="saving()"
+            (transferDraftChange)="transferDraftChange.emit($event)"
+            (transferRateChange)="transferRateChange.emit($event)"
+            (submitTransfer)="submitTransfer.emit()"
+        ></ms-account-transfer-panel>
+    </article>
     @if (selectedBalanceChart(); as chart) {
         <section class="account-overview" aria-label="Баланс по счетам">
             <header class="account-overview__header">
                 <div>
-                    <h2>Баланс по счетам</h2>
-                    <p>{{ monthLabel() }} · С учётом поиска и фильтра счетов</p>
+                    <h2>Остатки по счетам</h2>
+                    <p>{{ monthLabel() }}</p>
                 </div>
                 @if (balanceCharts().length > 4) {
                     <ms-select
@@ -153,28 +172,4 @@
             </details>
         </section>
     }
-
-    <article class="panel">
-        <div class="panel__header">
-            <div>
-                <h2>Перевод между счетами</h2>
-                <p>
-                    Курс подставляется автоматически для выбранной пары валют, но его можно
-                    поправить вручную.
-                </p>
-            </div>
-        </div>
-
-        <ms-account-transfer-panel
-            [allAccounts]="allAccounts()"
-            [accountOptions]="accountOptions()"
-            [transferDraft]="transferDraft()"
-            [transferRateError]="transferRateError()"
-            [rateLoading]="rateLoading()"
-            [saving]="saving()"
-            (transferDraftChange)="transferDraftChange.emit($event)"
-            (transferRateChange)="transferRateChange.emit($event)"
-            (submitTransfer)="submitTransfer.emit()"
-        ></ms-account-transfer-panel>
-    </article>
 </section>

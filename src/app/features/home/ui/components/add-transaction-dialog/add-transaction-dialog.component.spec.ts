@@ -140,6 +140,47 @@ describe('AddTransactionDialogComponent', () => {
         expect(amountCard?.querySelector('ms-input')).not.toBeNull();
     });
 
+    it('navigates the type slider with the keyboard while preserving the amount', () => {
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const income = host.querySelector<HTMLButtonElement>('[role="radio"][data-type="income"]')!;
+        const expense = host.querySelector<HTMLButtonElement>(
+            '[role="radio"][data-type="expense"]',
+        )!;
+        component.draftChange.subscribe((next) => fixture.componentRef.setInput('draft', next));
+
+        expect(expense.tabIndex).toBe(0);
+        expense.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+        fixture.detectChanges();
+        expect(income.getAttribute('aria-checked')).toBe('true');
+        expect(document.activeElement).toBe(income);
+        expect(component.draft().amount).toBe(draft.amount);
+
+        income.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        fixture.detectChanges();
+        expect(expense.getAttribute('aria-checked')).toBe('true');
+        expect(document.activeElement).toBe(expense);
+    });
+
+    it('submits only a valid draft and rejects partially numeric input', () => {
+        const save = vi.fn();
+        component.save.subscribe(save);
+        component.draftChange.subscribe((next) => fixture.componentRef.setInput('draft', next));
+        fixture.detectChanges();
+        const form = (fixture.nativeElement as HTMLElement).querySelector('form')!;
+        component.onAmountFocus();
+        component.onAmountInput('12abc');
+        fixture.detectChanges();
+        form.dispatchEvent(new Event('submit', { cancelable: true }));
+        expect(save).not.toHaveBeenCalled();
+
+        component.onAmountInput('12,50');
+        fixture.detectChanges();
+        form.dispatchEvent(new Event('submit', { cancelable: true }));
+        expect(component.draft().amount).toBe(12.5);
+        expect(save).toHaveBeenCalledOnce();
+    });
+
     it('preserves the category option order provided by the dashboard store', () => {
         fixture.componentRef.setInput('expenseCategoryOptions', [
             { value: 'taxi-id', label: 'Taxi', color: '#67a6c1' },

@@ -69,6 +69,17 @@ describe('MainTabBarComponent', () => {
         expect(document.activeElement).toBe(tab(expectedTab));
     });
 
+    it('updates the accessible name and state of the navigation toggle', () => {
+        const host = fixture.nativeElement as HTMLElement;
+        const toggle = host.querySelector<HTMLButtonElement>('.ui-burger')!;
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        toggle.click();
+        fixture.detectChanges();
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(toggle.getAttribute('aria-label')).toBe('Развернуть меню разделов');
+        expect(tab('accounts').getAttribute('aria-label')).toBe('Accounts');
+    });
+
     function tab(id: HomeTabId): HTMLElement {
         const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
             `#home-tab-${id}`,

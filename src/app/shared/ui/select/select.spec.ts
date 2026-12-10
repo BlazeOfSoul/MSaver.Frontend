@@ -235,7 +235,8 @@ describe('SelectComponent', () => {
         const value = host.querySelector<HTMLElement>('.ms-select__value');
 
         expect(host.classList.contains('ms-select-host--wrap-value')).toBe(true);
-        expect(getComputedStyle(trigger!).minHeight).toBe('56px');
+        // jsdom retains unresolved custom properties in computed styles.
+        expect(getComputedStyle(trigger!).minHeight).toMatch(/^(?:56px|var\(--input-height, 56px\))$/);
         expect(getComputedStyle(value!).whiteSpace).toBe('normal');
         expect(getComputedStyle(value!).overflow).toBe('visible');
         expect(getComputedStyle(value!).textOverflow).toBe('clip');

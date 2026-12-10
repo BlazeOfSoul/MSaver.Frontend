@@ -19,6 +19,7 @@
                     <ms-main-header
                         [monthLabel]="monthLabel()"
                         [userName]="authStore.userName()"
+                        (home)="goHome()"
                         (previousMonth)="goToPreviousMonth()"
                         (nextMonth)="goToNextMonth()"
                         (addTransaction)="startAddingTransaction()"
@@ -51,10 +52,9 @@
                     [attr.aria-label]="activeTab() === 'settings' ? 'Настройки' : null"
                     tabindex="0"
                 >
-                    <header class="content-header">
+                    <header class="content-header" [class.sr-only]="activeTab() !== 'settings'">
                         <div>
                             <h1>{{ activeTabTitle() }}</h1>
-                            <p>{{ activeTabDescription() }}</p>
                         </div>
                     </header>
 
@@ -126,7 +126,7 @@
                                         [monthActivity]="dashboard.accountMonthActivity()"
                                         [transferDraft]="transferDraft()"
                                         [currencyOptions]="currencyOptions"
-                                        [accountOptions]="accountOptions()"
+                                        [accountOptions]="operationAccountOptions()"
                                         [accountFilterOptions]="toolbarAccountOptions()"
                                         [searchControl]="accountSearchControl"
                                         [selectedAccountId]="accountsSelectedAccountId()"
@@ -292,7 +292,7 @@
         [saving]="isSaving()"
         [mode]="isEditingTransaction() ? 'edit' : 'create'"
         [draft]="transactionDraft()"
-        [accountOptions]="accountOptions()"
+        [accountOptions]="operationAccountOptions()"
         [currencyCode]="transactionCurrencyCode()"
         [incomeCategoryOptions]="incomeCategoryOptions()"
         [expenseCategoryOptions]="expenseCategoryOptions()"

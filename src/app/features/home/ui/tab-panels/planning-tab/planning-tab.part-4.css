@@ -116,25 +116,3 @@
 .budget-row__warning {
     font-size: 1rem;
 }
-
-@media (max-width: 640px) {
-    .recurring-row {
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: start;
-        gap: 0.65rem;
-    }
-
-    .recurring-row__amount,
-    .recurring-row__actions {
-        grid-column: 1 / -1;
-        width: 100%;
-    }
-
-    .recurring-row__amount {
-        text-align: left;
-    }
-
-    .recurring-row--due .recurring-row__actions {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}

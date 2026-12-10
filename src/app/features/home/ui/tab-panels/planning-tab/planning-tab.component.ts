@@ -1,8 +1,10 @@
+import { shouldOpenRowActionsAbove } from '../../../../../shared/ui/row-actions/row-actions-position';
 import { NgTemplateOutlet } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
     ElementRef,
+    HostListener,
     computed,
     effect,
     inject,
@@ -28,7 +30,7 @@ import {
 } from '../../../data-access/home-api.models';
 import { HomeApiService } from '../../../data-access/home-api.service';
 import { CategoryBreakdownItem } from '../../home-page.models';
-import { formatMoney } from '../../home-formatters';
+import { formatMoney, resolveCurrencyPrecision } from '../../home-formatters';
 import { deviceTimeZone, localInputToUtc, toLocalDateTimeInputValue } from './planning-time.utils';
 
 type RecurringKind = 'expense' | 'income';
@@ -57,15 +59,84 @@ interface PendingConfirmation {
     templateUrl: './planning-tab.component.html',
     styleUrls: [
         './planning-tab.component.css',
-        './planning-tab.part-2.css',
         './planning-tab.part-3.css',
         './planning-tab.part-4.css',
         './planning-tab.part-5.css',
         './planning-tab.part-6.css',
+        './planning-tab.budgets.css',
+        './planning-tab.recurring-controls.css',
+        './planning-tab.recurring-list.css',
+        '../../../../../shared/ui/row-actions/row-actions.css',
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanningTabComponent {
+    readonly planMenu = signal('');
+    readonly planMenuAbove = signal(false);
+    private confirmationTrigger: HTMLElement | null = null;
+    private readonly monthDay = new Intl.DateTimeFormat('ru-RU', {
+        day: 'numeric',
+        month: 'short',
+    });
+    private readonly monthDayYear = new Intl.DateTimeFormat('ru-RU', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
+    private readonly hoursMinutes = new Intl.DateTimeFormat('ru-RU', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+
+    shortOccurrence(iso: string): string {
+        const date = new Date(iso);
+        const formatter =
+            date.getFullYear() === new Date(this.currentTime()).getFullYear()
+                ? this.monthDay
+                : this.monthDayYear;
+        return formatter.format(date);
+    }
+
+    occurrenceTime(iso: string): string {
+        return this.hoursMinutes.format(new Date(iso));
+    }
+
+    togglePlanMenu(id: string, button: HTMLElement): void {
+        if (this.planMenu() === id) {
+            this.planMenu.set('');
+            return;
+        }
+        this.planMenuAbove.set(shouldOpenRowActionsAbove(button, 2));
+        this.planMenu.set(id);
+    }
+    @HostListener('document:click', ['$event'])
+    dismissPlanMenu(event: Event): void {
+        if (this.planMenu() && event.target instanceof Element && !event.target.closest('.combo-plan-actions'))
+            this.planMenu.set('');
+    }
+    leavePlanActions(event: FocusEvent, group: HTMLElement): void {
+        const next = event.relatedTarget;
+        if (!(next instanceof Node) || !group.contains(next)) this.planMenu.set('');
+    }
+
+    escapePlanMenu(event: Event, id: string, trigger: HTMLElement): void {
+        if (this.planMenu() !== id) return;
+        event.stopPropagation();
+        this.planMenu.set('');
+        trigger.focus();
+    }
+
+    readonly formShown = signal(false);
+    toggleRecurringForm(): void {
+        if (this.editingRecurring()) this.cancelRecurringEdit();
+        else this.formShown.update((open) => !open);
+        if (this.formShown()) this.focusRecurringForm();
+    }
+
+    private focusRecurringForm(): void {
+        requestAnimationFrame(() => this.recurringForm()?.nativeElement.focus());
+    }
+
     private static readonly CLOCK_REFRESH_INTERVAL_MS = 30_000;
 
     private readonly api = inject(HomeApiService);
@@ -231,6 +302,7 @@ export class PlanningTabComponent {
 
     editRecurringTransaction(item: RecurringTransactionResponse): void {
         if (this.saving()) return;
+        this.planMenu.set('');
         this.editingRecurring.set(item);
         this.recurringAccountId.set(item.accountId);
         this.recurringKind.set(item.amount < 0 ? 'expense' : 'income');
@@ -242,13 +314,13 @@ export class PlanningTabComponent {
         this.recurringDateTime.set(toLocalDateTimeInputValue(new Date(item.nextOccurrenceAt)));
         this.recurringDateTimeValid.set(true);
         this.message.set('');
-        const form = this.recurringForm()?.nativeElement;
-        form?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-        form?.focus({ preventScroll: true });
+        this.formShown.set(true);
+        this.focusRecurringForm();
     }
 
     cancelRecurringEdit(): void {
         if (this.saving()) return;
+        this.formShown.set(false);
         this.editingRecurring.set(null);
         this.recurringAccountId.set('');
         this.recurringCategoryId.set('');
@@ -264,6 +336,9 @@ export class PlanningTabComponent {
 
     closeConfirmation(): void {
         this.pendingConfirmation.set(null);
+        const trigger = this.confirmationTrigger;
+        this.confirmationTrigger = null;
+        if (trigger) requestAnimationFrame(() => { if (trigger.isConnected) trigger.focus(); });
     }
 
     confirmPendingAction(): void {
@@ -273,6 +348,7 @@ export class PlanningTabComponent {
         }
 
         this.pendingConfirmation.set(null);
+        this.confirmationTrigger = null;
         confirmation.action();
     }
 
@@ -305,13 +381,13 @@ export class PlanningTabComponent {
     }
 
     deleteBudget(item: BudgetItemResponse): void {
+        const month = this.month();
         this.requestConfirmation(
             'Удалить бюджет?',
-            `Лимит категории «${item.categoryName}» за выбранный месяц будет удалён.`,
+            `Лимит категории «${item.categoryName}» по счёту «${item.accountName}» за выбранный месяц будет удалён.`,
             'Удалить',
             true,
             () => {
-                const month = this.month();
                 this.save(
                     this.api.deleteBudget({
                         accountId: item.accountId,
@@ -387,6 +463,7 @@ export class PlanningTabComponent {
                 : this.api.createRecurringTransaction(payload),
             () => {
                 this.editingRecurring.set(null);
+                this.formShown.set(false);
                 this.recurringAmount.setValue('');
                 this.recurringDescription.setValue('');
                 this.message.set(
@@ -426,10 +503,12 @@ export class PlanningTabComponent {
         );
     }
 
-    deleteRecurringTransaction(item: RecurringTransactionResponse): void {
+    deleteRecurringTransaction(item: RecurringTransactionResponse, trigger?: HTMLElement): void {
+        this.confirmationTrigger = trigger ?? null;
+        this.planMenu.set('');
         this.requestConfirmation(
-            'Удалить расписание?',
-            `Будущие операции «${item.description || item.categoryName}» больше не будут появляться.`,
+            `Удалить расписание «${item.description || item.categoryName}»?`,
+            'Новые повторения прекратятся. Уже добавленные операции останутся в журнале.',
             'Удалить',
             true,
             () => {
@@ -443,6 +522,14 @@ export class PlanningTabComponent {
 
     formatAmount(value: number, currencyCode: string): string {
         return formatMoney(value, currencyCode);
+    }
+
+    formatBudgetSpent(value: number, currencyCode: string): string {
+        const precision = resolveCurrencyPrecision(currencyCode);
+        return new Intl.NumberFormat('ru-RU', {
+            minimumFractionDigits: precision,
+            maximumFractionDigits: precision,
+        }).format(value);
     }
 
     formatOccurrence(value: string): string {

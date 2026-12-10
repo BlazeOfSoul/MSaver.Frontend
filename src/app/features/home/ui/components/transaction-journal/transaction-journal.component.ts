@@ -57,6 +57,12 @@ export class TransactionJournalComponent implements OnInit {
     pageSizeChange = output<number>();
     pageChange = output<number>();
 
+    readonly accountLabel = computed(
+        () =>
+            this.accountOptions().find((option) => option.value === this.selectedAccountId())
+                ?.label || 'Все счета',
+    );
+
     readonly sortKey = signal<TransactionSortKey>('date');
     readonly sortDirection = signal<SortDirection>('desc');
     readonly pageIndex = signal(0);
@@ -204,6 +210,14 @@ export class TransactionJournalComponent implements OnInit {
         this.pageSizeChange.emit(nextSize);
     }
 
+    ariaSort(key: TransactionSortKey): 'ascending' | 'descending' | null {
+        return this.sortKey() === key
+            ? this.sortDirection() === 'asc'
+                ? 'ascending'
+                : 'descending'
+            : null;
+    }
+
     sortIcon(key: TransactionSortKey): string {
         if (this.sortKey() !== key) {
             return 'unfold_more';
@@ -252,7 +266,10 @@ function compareTransactions(
         case 'date':
             return left.timestamp - right.timestamp;
         case 'title':
-            return left.title.localeCompare(right.title, 'ru');
+            return (left.description || left.category).localeCompare(
+                right.description || right.category,
+                'ru',
+            );
         case 'account':
             return left.accountName.localeCompare(right.accountName, 'ru');
         case 'category':
