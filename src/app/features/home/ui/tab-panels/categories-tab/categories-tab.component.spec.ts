@@ -1,3 +1,5 @@
+import { CdkDropList } from '@angular/cdk/drag-drop';
+import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { of } from 'rxjs';
@@ -296,123 +298,134 @@ describe('CategoriesTabComponent', () => {
         expect(debtChip?.querySelector('.category-chip__action')).toBeNull();
     });
 
-    it('renders a draggable category reorder table and passes the final dropped order through to the page', () => {
-        const reorderSpy = vi.fn();
-        component.reorderCategories.subscribe(reorderSpy);
-        fixture.componentRef.setInput('incomeCategories', [
-            category({ id: 'salary-id', name: 'Salary', type: 'income' }),
-        ]);
-        fixture.componentRef.setInput('expenseCategories', [
-            category({ id: 'food-id', name: 'Food', type: 'expense' }),
-            category({ id: 'rent-id', name: 'Rent', type: 'expense' }),
-            category({ id: 'taxi-id', name: 'Taxi', type: 'expense' }),
-        ]);
+    it('shows income immediately, renders only one group and submits both groups after a drop', () => {
+        const reordered = vi.fn();
+        component.reorderCategories.subscribe(reordered);
+        const income = ['salary', 'gift'].map((id) => category({ id, type: 'income' }));
+        const expense = ['food', 'rent', 'taxi'].map((id) => category({ id, type: 'expense' }));
+        fixture.componentRef.setInput('incomeCategories', income);
+        fixture.componentRef.setInput('expenseCategories', expense);
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-
-        host.querySelector<HTMLButtonElement>('[data-testid="category-subtab-order"]')?.click();
+        host.querySelector<HTMLButtonElement>('#category-tab-order')!.click();
         fixture.detectChanges();
+        const visibleIds = () =>
+            Array.from(
+                host.querySelectorAll<HTMLElement>('[data-testid="category-order-row"]'),
+                (row) => row.dataset['categoryId'],
+            );
+        expect(visibleIds()).toEqual(['salary', 'gift']);
+        expect(host.querySelectorAll('[data-testid="category-order-section"]')).toHaveLength(1);
+        expect(
+            host.querySelector('#category-order-tab-income')?.getAttribute('aria-selected'),
+        ).toBe('true');
+        expect(
+            host.querySelector('#category-order-panel-income')?.getAttribute('aria-labelledby'),
+        ).toBe('category-order-tab-income');
 
-        const sections = Array.from(
-            host.querySelectorAll<HTMLElement>('[data-testid="category-order-section"]'),
-        );
-        const expenseSection = sections.find(
-            (section) => section.dataset['categoryType'] === 'expense',
-        );
-        const rows = Array.from(
-            expenseSection?.querySelectorAll<HTMLElement>('[data-testid="category-order-row"]') ??
-                [],
-        );
-        const handles = Array.from(
-            expenseSection?.querySelectorAll<HTMLElement>('[data-testid="drag-category-handle"]') ??
-                [],
-        );
-
-        expect(sections.map((section) => section.dataset['categoryType'])).toEqual([
-            'income',
-            'expense',
-        ]);
-        expect(host.querySelector('.category-order-table')).not.toBeNull();
-        expect(host.querySelector('[data-testid="move-category-up"]')).toBeNull();
-        expect(host.querySelector('[data-testid="move-category-down"]')).toBeNull();
-        expect(handles).toHaveLength(3);
-        expect(rows.map((row) => row.textContent?.trim())).toEqual([
-            expect.stringContaining('Food'),
-            expect.stringContaining('Rent'),
-            expect.stringContaining('Taxi'),
-        ]);
-
-        component.dropCategoryOrder(
-            {
+        host.querySelector<HTMLButtonElement>('#category-order-tab-expense')!.click();
+        fixture.detectChanges();
+        expect(host.querySelector('#category-order-panel-income')).toBeNull();
+        expect(visibleIds()).toEqual(['food', 'rent', 'taxi']);
+        expect(host.querySelectorAll('[data-testid="drag-category-handle"]')).toHaveLength(3);
+        fixture.debugElement
+            .query(By.directive(CdkDropList))
+            .triggerEventHandler('cdkDropListDropped', {
                 previousIndex: 2,
                 currentIndex: 0,
-                item: { data: category({ id: 'taxi-id', name: 'Taxi', type: 'expense' }) },
-            },
-            [
-                category({ id: 'food-id', name: 'Food', type: 'expense' }),
-                category({ id: 'rent-id', name: 'Rent', type: 'expense' }),
-                category({ id: 'taxi-id', name: 'Taxi', type: 'expense' }),
-            ],
-        );
-        fixture.detectChanges();
-
-        expect(reorderSpy).toHaveBeenCalledOnce();
-        expect(reorderSpy).toHaveBeenCalledWith(['salary-id', 'taxi-id', 'food-id', 'rent-id']);
+                item: { data: expense[2] },
+            });
+        expect(reordered).toHaveBeenCalledExactlyOnceWith([
+            'salary',
+            'gift',
+            'taxi',
+            'food',
+            'rent',
+        ]);
     });
 
-    it('ignores dropped category order when the item stays in place', () => {
-        const reorderSpy = vi.fn();
-        component.reorderCategories.subscribe(reorderSpy);
-        fixture.detectChanges();
-
-        component.dropCategoryOrder(
-            {
-                previousIndex: 1,
-                currentIndex: 1,
-                item: { data: category({ id: 'rent-id', name: 'Rent', type: 'expense' }) },
-            },
-            [
-                category({ id: 'food-id', name: 'Food', type: 'expense' }),
-                category({ id: 'rent-id', name: 'Rent', type: 'expense' }),
-            ],
-        );
-
-        expect(reorderSpy).not.toHaveBeenCalled();
+    it('ignores a drop when nothing moved, the active list changed or a save is pending', () => {
+        const first = category({ id: 'salary' }),
+            second = category({ id: 'gift' });
+        fixture.componentRef.setInput('incomeCategories', [first, second]);
+        const reordered = vi.fn();
+        component.reorderCategories.subscribe(reordered);
+        component.dropCategoryOrder({ previousIndex: 1, currentIndex: 1, item: { data: second } });
+        component.dropCategoryOrder({
+            previousIndex: 1,
+            currentIndex: 0,
+            item: { data: category({ id: 'unrelated' }) },
+        });
+        fixture.componentRef.setInput('saving', true);
+        component.dropCategoryOrder({ previousIndex: 1, currentIndex: 0, item: { data: second } });
+        expect(reordered).not.toHaveBeenCalled();
     });
 
-    it('opens one order group at a time and moves a category to either end from the keyboard', () => {
+    it('moves a focused category with arrows, Home and End and leaves the other type in order', () => {
         fixture.componentRef.setInput('incomeCategories', [category({ id: 'salary' })]);
         const expenses = ['food', 'rent', 'taxi', 'gifts'].map((id) =>
-            category({ id, type: 'expense', name: id }),
+            category({ id, type: 'expense' }),
         );
         fixture.componentRef.setInput('expenseCategories', expenses);
         fixture.detectChanges();
         const host = fixture.nativeElement as HTMLElement;
         host.querySelector<HTMLButtonElement>('#category-tab-order')!.click();
         fixture.detectChanges();
-        host.querySelector<HTMLButtonElement>(
-            '[data-category-type="expense"] .ui-order-expand',
-        )!.click();
+        const tab = host.querySelector<HTMLButtonElement>('#category-order-tab-income')!;
+        tab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
         fixture.detectChanges();
-        expect(host.querySelector<HTMLElement>('[data-category-type="income"]')?.hidden).toBe(true);
-        const emit = vi.fn();
-        component.reorderCategories.subscribe(emit);
+        expect(document.activeElement?.id).toBe('category-order-tab-expense');
+        const moved = vi.fn();
+        component.reorderCategories.subscribe(moved);
         const handle = host.querySelector<HTMLButtonElement>(
             '[data-category-id="taxi"] .category-order-row__drag-handle',
         )!;
-        handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
-        expect(emit).toHaveBeenLastCalledWith(['salary', 'taxi', 'food', 'rent', 'gifts']);
-        handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-        expect(emit).toHaveBeenLastCalledWith(['salary', 'food', 'rent', 'gifts', 'taxi']);
-        host.querySelector<HTMLButtonElement>('[data-order-switch="income"]')!.click();
+        handle.focus();
+        for (const [key, expected] of [
+            ['ArrowUp', ['salary', 'food', 'taxi', 'rent', 'gifts']],
+            ['ArrowDown', ['salary', 'food', 'rent', 'gifts', 'taxi']],
+            ['Home', ['salary', 'taxi', 'food', 'rent', 'gifts']],
+            ['End', ['salary', 'food', 'rent', 'gifts', 'taxi']],
+        ] as const) {
+            handle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+            expect(moved).toHaveBeenLastCalledWith(expected);
+            expect(document.activeElement).toBe(handle);
+        }
+        host.querySelector<HTMLButtonElement>('#category-tab-items')!.click();
         fixture.detectChanges();
-        expect(host.querySelector<HTMLElement>('[data-category-type="expense"]')?.hidden).toBe(
-            true,
+        host.querySelector<HTMLButtonElement>('#category-tab-order')!.click();
+        fixture.detectChanges();
+        expect(host.querySelector('#category-order-panel-income')).not.toBeNull();
+    });
+
+    it('shows the empty message for the selected type and enables reset if the other type has items', () => {
+        fixture.componentRef.setInput('expenseCategories', [
+            category({ id: 'food', type: 'expense' }),
+        ]);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        host.querySelector<HTMLButtonElement>('#category-tab-order')!.click();
+        fixture.detectChanges();
+        expect(host.querySelector('#category-order-panel-income')?.textContent).toContain(
+            'Категорий доходов пока нет.',
         );
-        host.querySelector<HTMLButtonElement>('.ui-order-collapse')!.click();
+        expect(
+            host
+                .querySelector('[data-testid="reset-category-order"]')
+                ?.getAttribute('aria-disabled'),
+        ).toBe('false');
+        host.querySelector<HTMLButtonElement>('#category-order-tab-expense')!.click();
+        fixture.componentRef.setInput('expenseCategories', []);
         fixture.detectChanges();
-        expect(host.querySelector('[data-category-type][hidden]')).toBeNull();
+        expect(host.querySelector('#category-order-panel-expense')?.textContent).toContain(
+            'Категорий расходов пока нет.',
+        );
+        expect(
+            host
+                .querySelector('[data-testid="reset-category-order"]')
+                ?.getAttribute('aria-disabled'),
+        ).toBe('true');
     });
 
     it('uses full category order items when category cards are filtered', () => {

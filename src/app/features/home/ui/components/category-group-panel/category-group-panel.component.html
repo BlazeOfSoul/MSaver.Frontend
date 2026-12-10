@@ -81,22 +81,41 @@
                 </span>
             }
         </div>
-        @if (hasEditableCategories() || categories().length > previewSize) {
+        @if (hasEditableCategories() || pageCount() > 1) {
             <div class="ui-cat-foot">
-                @if (categories().length > previewSize) {
-                    <button
-                        class="ui-cat-toggle"
-                        type="button"
-                        data-ui-category-toggle
-                        [attr.aria-expanded]="expanded()"
-                        [attr.aria-controls]="addButtonTestId() + '-items'"
-                        (click)="toggleExpanded()"
-                    >
-                        {{ expanded() ? 'Свернуть' : 'Развернуть' }}
-                        <span class="material-symbols-outlined" aria-hidden="true">{{
-                            expanded() ? 'expand_less' : 'expand_more'
-                        }}</span>
-                    </button>
+                @if (pageCount() > 1) {
+                    <nav class="ui-cat-pages" [attr.aria-label]="'Страницы категорий: ' + title()">
+                        <span aria-live="polite" aria-atomic="true"
+                            >{{ firstIndex() + 1 }}–{{
+                                firstIndex() + visibleCategories().length
+                            }}
+                            из {{ categories().length }}</span
+                        >
+                        <button
+                            type="button"
+                            data-ui-category-prev
+                            [disabled]="page() === 0"
+                            [attr.aria-controls]="addButtonTestId() + '-items'"
+                            (click)="changePage(-1)"
+                            [attr.aria-label]="'Предыдущие категории: ' + title()"
+                        >
+                            <span class="material-symbols-outlined" aria-hidden="true"
+                                >chevron_left</span
+                            >
+                        </button>
+                        <button
+                            type="button"
+                            data-ui-category-next
+                            [disabled]="page() + 1 >= pageCount()"
+                            [attr.aria-controls]="addButtonTestId() + '-items'"
+                            (click)="changePage(1)"
+                            [attr.aria-label]="'Следующие категории: ' + title()"
+                        >
+                            <span class="material-symbols-outlined" aria-hidden="true"
+                                >chevron_right</span
+                            >
+                        </button>
+                    </nav>
                 }
                 @if (hasEditableCategories()) {
                     <button
@@ -110,36 +129,6 @@
                     </button>
                 }
             </div>
-            @if (expanded() && pageCount() > 1) {
-                <nav class="ui-cat-pages" [attr.aria-label]="'Страницы категорий: ' + title()">
-                    <span aria-live="polite"
-                        >{{ firstIndex() + 1 }}–{{ firstIndex() + visibleCategories().length }} из
-                        {{ categories().length }}</span
-                    >
-                    <button
-                        type="button"
-                        data-ui-category-prev
-                        [disabled]="page() === 0"
-                        (click)="changePage(-1)"
-                        [attr.aria-label]="'Предыдущие категории: ' + title()"
-                    >
-                        <span class="material-symbols-outlined" aria-hidden="true"
-                            >chevron_left</span
-                        >
-                    </button>
-                    <button
-                        type="button"
-                        data-ui-category-next
-                        [disabled]="page() + 1 >= pageCount()"
-                        (click)="changePage(1)"
-                        [attr.aria-label]="'Следующие категории: ' + title()"
-                    >
-                        <span class="material-symbols-outlined" aria-hidden="true"
-                            >chevron_right</span
-                        >
-                    </button>
-                </nav>
-            }
         }
     } @else {
         <div class="categories-empty">

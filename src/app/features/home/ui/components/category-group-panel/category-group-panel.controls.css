@@ -19,9 +19,11 @@
     gap: 0.25rem;
 }
 .ui-cat-foot {
+    flex-wrap: wrap;
     border-top: 1px solid var(--color-ms-border);
 }
 .ui-cat-pages {
+    flex: 1 1 auto;
     justify-content: flex-end;
     color: var(--color-ms-light-dark);
     font-size: 0.79rem;
@@ -30,7 +32,6 @@
 .ui-cat-pages > span {
     margin-right: auto;
 }
-.ui-cat-toggle,
 .ui-cat-pages button {
     display: inline-flex;
     align-items: center;
@@ -48,16 +49,13 @@
     font-weight: 620;
     cursor: pointer;
 }
-.ui-cat-toggle .material-symbols-outlined,
 .ui-cat-pages .material-symbols-outlined {
     font-size: 1.12rem;
 }
-.ui-cat-toggle:hover,
-.ui-cat-pages button:hover {
+.ui-cat-pages button:not(:disabled):hover {
     color: var(--color-ms-light);
     background: color-mix(in srgb, currentColor 7%, transparent);
 }
-.ui-cat-toggle:focus-visible,
 .ui-cat-pages button:focus-visible {
     outline: 2px solid currentColor;
 }

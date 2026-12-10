@@ -93,9 +93,7 @@
         </div>
     } @else if (activeSubtab() === 'order') {
         <article
-            class="panel panel--wide category-order-panel ui-order-panel"
-            [class.order-overview]="!openOrderType()"
-            [class.order-editor]="!!openOrderType()"
+            class="panel panel--wide category-order-panel"
             id="category-panel-order"
             role="tabpanel"
             aria-labelledby="category-tab-order"
@@ -103,180 +101,110 @@
             <div class="panel__header category-order-panel__header">
                 <div>
                     <h2>Порядок категорий</h2>
-
                     <p>Перетащите категорию за ручку.</p>
-                    <span id="order-keyboard-hint" class="ui-order-sr"
-                        >Стрелки вверх и вниз меняют позицию на одну строку. Home переносит
-                        категорию в начало списка, End — в конец.</span
-                    >
+                    <span id="order-keyboard-hint" class="sr-only">
+                        Стрелки вверх и вниз меняют позицию на одну строку. Home переносит категорию
+                        в начало списка, End — в конец.
+                    </span>
                 </div>
-
-                <div class="order-header-actions">
-                    @if (openOrderType()) {
-                        <button
-                            type="button"
-                            class="ui-order-collapse"
-                            (click)="collapseOrder()"
-                            [attr.aria-controls]="'order-scroll-' + openOrderType()"
-                            aria-expanded="true"
-                        >
-                            <span class="material-symbols-outlined" aria-hidden="true"
-                                >unfold_less</span
-                            >
-                            Свернуть
-                        </button>
-                    }
-                    <ms-button
-                        appearance="icon"
-                        variant="neutral"
-                        size="lg"
-                        data-testid="reset-category-order"
-                        [disabled]="saving() || !categoryOrderItems().length"
-                        (onClick)="resetCategoryOrder.emit()"
-                        aria-label="Сбросить порядок категорий"
-                    >
-                        <span class="material-symbols-outlined">restart_alt</span>
-                    </ms-button>
-                </div>
-            </div>
-
-            @if (openOrderType()) {
-                <div
-                    class="section-switcher order-editor__groups"
-                    role="group"
-                    aria-label="Группа категорий"
+                <ms-button
+                    appearance="icon"
+                    variant="neutral"
+                    size="lg"
+                    data-testid="reset-category-order"
+                    [disabled]="
+                        saving() || (!orderGroups().income.length && !orderGroups().expense.length)
+                    "
+                    (onClick)="resetCategoryOrder.emit()"
+                    aria-label="Сбросить порядок категорий"
                 >
-                    @for (group of categoryOrderSections(); track group.id) {
-                        <button
-                            type="button"
-                            class="order-editor__switch"
-                            [attr.data-order-switch]="group.id"
-                            [attr.aria-controls]="'order-scroll-' + group.id"
-                            [attr.aria-pressed]="openOrderType() === group.id"
-                            (click)="selectOrderType(group.id)"
-                        >
-                            {{ group.title }}
-                            <span class="order-editor__count">{{ group.items.length }}</span>
-                        </button>
-                    }
-                </div>
-            }
-            <div class="category-order-sections">
-                @for (section of categoryOrderSections(); track section.id) {
-                    <section
-                        class="category-order-section"
-                        data-testid="category-order-section"
-                        [attr.data-category-type]="section.id"
-                        [hidden]="!!openOrderType() && openOrderType() !== section.id"
-                        [attr.aria-label]="section.title"
+                    <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                </ms-button>
+            </div>
+            <ms-section-tabs
+                aria-label="Тип категорий для сортировки"
+                prefix="category-order"
+                [options]="orderTypes"
+                [selected]="orderType()"
+                (selectedChange)="orderType.set($event)"
+            />
+            <section
+                class="category-order-section"
+                data-testid="category-order-section"
+                [attr.data-category-type]="orderType()"
+                role="tabpanel"
+                [id]="'category-order-panel-' + orderType()"
+                [attr.aria-labelledby]="'category-order-tab-' + orderType()"
+            >
+                @if (orderItems().length) {
+                    <div
+                        class="category-order-table"
+                        cdkDropList
+                        cdkDropListLockAxis="y"
+                        cdkDropListOrientation="vertical"
+                        [cdkDropListData]="orderItems()"
+                        [cdkDropListDisabled]="saving()"
+                        (cdkDropListDropped)="dropCategoryOrder($event)"
+                        role="list"
+                        [attr.aria-labelledby]="'category-order-tab-' + orderType()"
                     >
-                        <div class="category-order-section__header" [hidden]="!!openOrderType()">
-                            <h3>{{ section.title }}</h3>
-
-                            <span
-                                class="ui-order-count"
-                                [attr.aria-label]="'Всего категорий: ' + section.items.length"
-                                >{{ section.items.length }}</span
+                        @for (category of orderItems(); track category.id; let index = $index) {
+                            <div
+                                class="category-order-row"
+                                cdkDrag
+                                [cdkDragData]="category"
+                                [cdkDragDisabled]="saving()"
+                                data-testid="category-order-row"
+                                [attr.data-category-id]="category.id"
+                                role="listitem"
+                                [class.category-order-row--move-up]="
+                                    movedClass(category.id) === 'category-order-row--move-up'
+                                "
+                                [class.category-order-row--move-down]="
+                                    movedClass(category.id) === 'category-order-row--move-down'
+                                "
                             >
-                            @if (section.items.length > 3) {
+                                <span class="category-order-row__index">{{ index + 1 }}</span>
+                                <span
+                                    class="category-order-row__color"
+                                    [style.--category-color]="category.color"
+                                    aria-hidden="true"
+                                ></span>
+                                <span class="category-order-row__name">{{
+                                    category.displayName || category.name
+                                }}</span>
                                 <button
-                                    #openButton
                                     type="button"
-                                    class="ui-order-expand"
-                                    [attr.aria-label]="'Развернуть ' + section.title.toLowerCase()"
-                                    [attr.aria-controls]="'order-scroll-' + section.id"
-                                    [attr.aria-expanded]="openOrderType() === section.id"
-                                    (click)="expandOrder(section.id, openButton)"
+                                    class="category-order-row__drag-handle"
+                                    cdkDragHandle
+                                    data-testid="drag-category-handle"
+                                    [attr.aria-disabled]="saving() ? 'true' : null"
+                                    (keydown)="reorderCategoryWithKeyboard($event, category)"
+                                    [attr.aria-label]="
+                                        'Переместить категорию «' +
+                                        (category.displayName || category.name) +
+                                        '»'
+                                    "
+                                    aria-keyshortcuts="ArrowUp ArrowDown Home End"
+                                    aria-describedby="order-keyboard-hint"
                                 >
-                                    <span>Развернуть</span>
                                     <span class="material-symbols-outlined" aria-hidden="true"
-                                        >unfold_more</span
+                                        >drag_handle</span
                                     >
                                 </button>
-                            }
-                        </div>
-
-                        <div
-                            class="category-order-viewport"
-                            cdkScrollable
-                            [id]="'order-scroll-' + section.id"
-                        >
-                            @if (section.items.length) {
-                                <div
-                                    class="category-order-table"
-                                    cdkDropList
-                                    cdkDropListLockAxis="y"
-                                    cdkDropListOrientation="vertical"
-                                    [cdkDropListData]="section.items"
-                                    [cdkDropListDisabled]="saving()"
-                                    (cdkDropListDropped)="dropCategoryOrder($event, section.items)"
-                                    role="list"
-                                    [attr.aria-label]="'Порядок категорий: ' + section.title"
-                                >
-                                    @for (
-                                        category of section.items;
-                                        track category.id;
-                                        let index = $index
-                                    ) {
-                                        <div
-                                            class="category-order-row ui-order-row"
-                                            cdkDrag
-                                            [cdkDragData]="category"
-                                            [cdkDragDisabled]="saving()"
-                                            data-testid="category-order-row"
-                                            [attr.data-category-id]="category.id"
-                                            role="listitem"
-                                            [class.category-order-row--move-up]="
-                                                movedClass(category.id) ===
-                                                'category-order-row--move-up'
-                                            "
-                                            [class.category-order-row--move-down]="
-                                                movedClass(category.id) ===
-                                                'category-order-row--move-down'
-                                            "
-                                        >
-                                            <span class="category-order-row__index">{{
-                                                index + 1
-                                            }}</span>
-                                            <span
-                                                class="category-order-row__color"
-                                                [style.--category-color]="category.color"
-                                                aria-hidden="true"
-                                            ></span>
-                                            <span class="category-order-row__name">
-                                                {{ category.displayName || category.name }}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                class="category-order-row__drag-handle"
-                                                cdkDragHandle
-                                                data-testid="drag-category-handle"
-                                                [attr.aria-disabled]="saving() ? 'true' : null"
-                                                (keydown)="
-                                                    reorderCategoryWithKeyboard($event, category)
-                                                "
-                                                [attr.aria-label]="
-                                                    'Переместить категорию «' +
-                                                    (category.displayName || category.name) +
-                                                    '»'
-                                                "
-                                                aria-keyshortcuts="ArrowUp ArrowDown Home End"
-                                                aria-describedby="order-keyboard-hint"
-                                            >
-                                                <span class="material-symbols-outlined"
-                                                    >drag_handle</span
-                                                >
-                                            </button>
-                                        </div>
-                                    }
-                                </div>
-                            } @else {
-                                <div class="categories-empty">{{ section.emptyText }}</div>
-                            }
-                        </div>
-                    </section>
+                            </div>
+                        }
+                    </div>
+                } @else {
+                    <div class="categories-empty">
+                        {{
+                            orderType() === 'income'
+                                ? 'Категорий доходов пока нет.'
+                                : 'Категорий расходов пока нет.'
+                        }}
+                    </div>
                 }
-            </div>
+            </section>
         </article>
     } @else {
         <div

@@ -93,20 +93,76 @@ describe('CategoryGroupPanelComponent', () => {
             Array.from(host.querySelectorAll('.category-chip__name'), (el) =>
                 el.textContent?.trim(),
             );
-        expect(names()).toEqual(['Group 0', 'Group 1']);
-        const toggle = host.querySelector<HTMLButtonElement>('.ui-cat-toggle')!;
-        toggle.click();
-        fixture.detectChanges();
-        expect(toggle.getAttribute('aria-expanded')).toBe('true');
-        expect(names()).toHaveLength(5);
+        expect(names()).toEqual(['Group 0', 'Group 1', 'Group 2', 'Group 3', 'Group 4']);
+        expect(host.textContent).not.toContain('Развернуть');
+        expect(host.querySelector<HTMLButtonElement>('[data-ui-category-prev]')?.disabled).toBe(
+            true,
+        );
+        expect(host.querySelector('.ui-cat-pages [aria-live]')?.textContent).toContain('1–5 из 8');
         host.querySelector<HTMLButtonElement>('[data-ui-category-next]')!.click();
         fixture.detectChanges();
         expect(names()).toEqual(['Group 5', 'Group 6', 'Group 7']);
+        expect(host.querySelector<HTMLButtonElement>('[data-ui-category-next]')?.disabled).toBe(
+            true,
+        );
         fixture.componentRef.setInput('filterText', 'Group 1');
         fixture.componentRef.setInput('categories', [items[1]]);
         fixture.detectChanges();
         expect(names()).toEqual(['Group 1']);
         expect(host.querySelector('.ui-cat-pages')).toBeNull();
+    });
+
+    it('retains the page in edit mode and moves back when its last category is removed', () => {
+        const items = Array.from({ length: 6 }, (_, index) =>
+            category({ id: String(index), name: 'Group ' + index }),
+        );
+        fixture.componentRef.setInput('categories', items);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        host.querySelector<HTMLButtonElement>('[data-ui-category-next]')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.ui-category-edit')!.click();
+        fixture.detectChanges();
+        expect(host.querySelector('.category-chip__name')?.textContent).toContain('Group 5');
+        const remove = vi.fn();
+        component.deleteCategory.subscribe(remove);
+        host.querySelector<HTMLButtonElement>('.ui-category-remove')!.click();
+        expect(remove).toHaveBeenCalledWith('5');
+
+        fixture.componentRef.setInput('categories', items.slice(0, 5));
+        fixture.detectChanges();
+        expect(host.querySelectorAll('.category-chip')).toHaveLength(5);
+        expect(host.querySelector('.ui-cat-pages')).toBeNull();
+        fixture.componentRef.setInput('categories', items);
+        fixture.detectChanges();
+        expect(host.querySelector<HTMLButtonElement>('[data-ui-category-prev]')?.disabled).toBe(
+            true,
+        );
+    });
+
+    it('pages read-only categories independently of editing and resets for another search', () => {
+        const items = Array.from({ length: 11 }, (_, index) =>
+            category({ id: String(index), name: 'Protected ' + index, isSystem: true }),
+        );
+        fixture.componentRef.setInput('categories', items);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector('.ui-category-edit')).toBeNull();
+        const next = host.querySelector<HTMLButtonElement>('[data-ui-category-next]')!;
+        next.click();
+        fixture.detectChanges();
+        next.click();
+        fixture.detectChanges();
+        expect(host.querySelectorAll('.category-chip')).toHaveLength(1);
+        fixture.componentRef.setInput('filterText', 'protected');
+        fixture.detectChanges();
+        expect(host.querySelector('.category-chip__name')?.textContent).toContain('Protected 0');
+        expect(host.querySelectorAll('.category-chip')).toHaveLength(5);
+        fixture.componentRef.setInput('filterText', 'missing');
+        fixture.componentRef.setInput('categories', []);
+        fixture.detectChanges();
+        expect(host.textContent).toContain('Нет совпадений');
+        expect(host.querySelector('.ui-cat-foot')).toBeNull();
     });
 
     it('does not render priority move actions in category chips', () => {

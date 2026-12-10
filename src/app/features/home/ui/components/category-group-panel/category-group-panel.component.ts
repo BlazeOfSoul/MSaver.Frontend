@@ -11,6 +11,8 @@ import { Button } from '../../../../../shared/ui/button/button';
 import { isDebtCategoryName } from '../../home-debt.utils';
 import { CategoryBreakdownItem } from '../../home-page.models';
 
+const PAGE_SIZE = 5;
+
 @Component({
     selector: 'ms-category-group-panel',
     standalone: true,
@@ -38,42 +40,25 @@ export class CategoryGroupPanelComponent {
     filterText = input('');
     saving = input(false);
 
-    readonly expanded = signal(false);
-    readonly previewSize = 2;
-    readonly pageSize = 5;
-    private readonly requestedPage = linkedSignal({
-        source: () => this.filterText(),
-        computation: () => 0,
+    readonly pageCount = computed(() => Math.ceil(this.categories().length / PAGE_SIZE));
+    readonly page = linkedSignal<{ filter: string; pageCount: number }, number>({
+        source: () => ({ filter: this.filterText(), pageCount: this.pageCount() }),
+        computation: (current, previous) => {
+            if (!previous || previous.source.filter !== current.filter) return 0;
+            return Math.min(previous.value, Math.max(0, current.pageCount - 1));
+        },
     });
-    readonly pageCount = computed(() => Math.ceil(this.categories().length / this.pageSize));
-    readonly page = computed(() =>
-        Math.min(this.requestedPage(), Math.max(0, this.pageCount() - 1)),
+    readonly firstIndex = computed(() => this.page() * PAGE_SIZE);
+    readonly visibleCategories = computed(() =>
+        this.categories().slice(this.firstIndex(), this.firstIndex() + PAGE_SIZE),
     );
-    readonly firstIndex = computed(() => (this.expanded() ? this.page() * this.pageSize : 0));
-    readonly visibleCategories = computed(() => {
-        const categories = this.categories();
-        const start = this.firstIndex();
-        return categories.slice(
-            start,
-            start + (this.expanded() ? this.pageSize : this.previewSize),
-        );
-    });
-
-    toggleExpanded(): void {
-        this.expanded.update((expanded) => !expanded);
-        this.requestedPage.set(0);
-        if (!this.expanded()) this.listEditing.set(false);
-    }
 
     toggleEditing(): void {
         this.listEditing.update((editing) => !editing);
-        if (this.listEditing()) this.expanded.set(true);
     }
 
-    changePage(direction: number): void {
-        this.requestedPage.set(
-            Math.max(0, Math.min(this.pageCount() - 1, this.page() + direction)),
-        );
+    changePage(direction: -1 | 1): void {
+        this.page.update((page) => Math.max(0, Math.min(this.pageCount() - 1, page + direction)));
     }
 
     add = output<void>();

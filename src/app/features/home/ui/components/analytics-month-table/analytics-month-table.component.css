@@ -78,8 +78,11 @@
 .analytics-table tfoot td {
     border-top-color: var(--color-ms-white-alpha-12);
     color: var(--color-ms-light);
-    background: var(--color-ms-white-alpha-035);
     font-weight: 800;
+}
+
+.analytics-table tfoot td {
+    background: var(--color-ms-white-alpha-035);
 }
 
 .analytics-table strong {

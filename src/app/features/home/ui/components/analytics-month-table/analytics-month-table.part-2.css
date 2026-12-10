@@ -57,6 +57,8 @@
     .analytics-table tbody th,
     .analytics-table tfoot th {
         display: flex;
+        align-items: center;
+        gap: 0.5rem;
         padding: 0 0 0.3rem;
         border-top: 0;
         white-space: normal;
@@ -69,10 +71,12 @@
     }
 
     .analytics-table td {
-        display: grid;
-        grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr);
-        align-items: center;
-        gap: 0.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: flex-end;
+        gap: 0.22rem 0.75rem;
+        overflow-wrap: anywhere;
         padding: 0.45rem 0.55rem;
         border-top: 0;
         border-radius: 0.45rem;
@@ -81,9 +85,15 @@
         white-space: normal;
     }
 
+    .analytics-table td > * {
+        max-width: 100%;
+        text-align: end;
+    }
+
     .analytics-table td::before {
         content: attr(data-label);
         min-width: 0;
+        margin-inline-end: auto;
         color: var(--color-ms-light-dark);
         font-size: 0.72rem;
         font-weight: 800;
