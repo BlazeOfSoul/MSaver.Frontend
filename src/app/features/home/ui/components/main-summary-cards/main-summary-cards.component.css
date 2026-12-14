@@ -38,6 +38,11 @@
     gap: 0.12rem;
 }
 
+/* Keep the figures opaque when snow passes behind the card text. */
+:host-context(.home-page--winter) :is(.summary-card__value, .summary-card__helper) {
+    background: var(--color-ms-surface);
+}
+
 .summary-card__label,
 .summary-card__helper {
     color: var(--color-ms-light-dark);

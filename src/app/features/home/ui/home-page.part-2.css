@@ -1,3 +1,14 @@
+.home-page--winter,
+.home-page--winter .home-page__content {
+    position: relative;
+}
+
+@media (min-width: 901px) and (max-width: 1023px) {
+    .home-page--winter {
+        padding-top: 1.5rem;
+    }
+}
+
 .loader-spinner {
     width: 3.25rem;
     height: 3.25rem;

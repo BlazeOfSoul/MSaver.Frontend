@@ -20,6 +20,10 @@ import { MainHeaderComponent } from './components/main-header/main-header.compon
 import { MainSummaryCardsComponent } from './components/main-summary-cards/main-summary-cards.component';
 import { MainEmptyStateComponent } from './components/main-empty-state/main-empty-state.component';
 import { MainTabBarComponent } from './components/main-tab-bar/main-tab-bar.component';
+import {
+    WinterDecorationsComponent,
+    winterSeason,
+} from './components/winter/winter-decorations.component';
 import { AccountsTabComponent } from './tab-panels/accounts-tab/accounts-tab.component';
 import { AnalyticsTabComponent } from './tab-panels/analytics-tab/analytics-tab.component';
 import { CategoriesTabComponent } from './tab-panels/categories-tab/categories-tab.component';
@@ -42,6 +46,7 @@ const TRANSACTION_SEARCH_MAX_LENGTH = 100;
         MainSummaryCardsComponent,
         MainEmptyStateComponent,
         MainTabBarComponent,
+        WinterDecorationsComponent,
         OverviewTabComponent,
         AccountsTabComponent,
         AnalyticsTabComponent,
@@ -71,6 +76,7 @@ export class HomePageComponent {
     readonly tabs = HOME_TABS;
     readonly currencyOptions = CURRENCY_OPTIONS;
     readonly isErrorDismissing = signal(false);
+    readonly winter = winterSeason();
 
     readonly activeTab = this.dashboard.activeTab;
     readonly selectedAccountId = this.dashboard.selectedAccountId;

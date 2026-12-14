@@ -1,3 +1,20 @@
+.winter-brand {
+    position: relative;
+}
+.winter-brand::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    width: 3.25rem;
+    aspect-ratio: 208 / 126;
+    left: -0.7rem;
+    top: calc(50% - 2.49rem);
+    transform-origin: 57.1% 85.5%;
+    transform: rotate(-12deg);
+    background: url('/images/winter/velvet.webp') center / contain no-repeat;
+    filter: drop-shadow(0 1px 1px rgb(21 10 5 / 34%));
+}
+
 @media (max-width: 900px) {
     .main-header__actions {
         margin-left: auto;

@@ -11,6 +11,7 @@ import { Button } from '../../../../../shared/ui/button/button';
 })
 export class MainHeaderComponent {
     monthLabel = input.required<string>();
+    winter = input(false);
     userName = input<string | null>(null);
 
     home = output<void>();

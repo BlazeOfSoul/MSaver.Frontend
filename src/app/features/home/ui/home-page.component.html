@@ -1,4 +1,8 @@
-<div class="home-page" [class.home-page--setup]="needsAccountSetup()">
+<div
+    class="home-page"
+    [class.home-page--setup]="needsAccountSetup()"
+    [class.home-page--winter]="winter() && !needsAccountSetup()"
+>
     @if (needsAccountSetup()) {
         <div class="first-account-backdrop ms-modal-backdrop">
             <ms-first-account-setup
@@ -13,10 +17,14 @@
             ></ms-first-account-setup>
         </div>
     } @else {
+        @if (winter()) {
+            <ms-winter-decorations aria-hidden="true" />
+        }
         <div class="home-page__container">
             <div class="home-page__shell">
                 <div class="home-page__sticky">
                     <ms-main-header
+                        [winter]="winter()"
                         [monthLabel]="monthLabel()"
                         [userName]="authStore.userName()"
                         (home)="goHome()"

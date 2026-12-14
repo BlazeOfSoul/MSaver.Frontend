@@ -13,6 +13,17 @@ export interface ReleaseNote {
 // Move the preview into a numbered entry when that release is published.
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
     {
+        version: '0.6.1',
+        title: 'Новогоднее оформление',
+        changes: [
+            {
+                kind: 'new',
+                title: 'С наступающим Новым годом!',
+                text: 'Украсили MSaver тёплой гирляндой, надели на логотип бархатную шапку и добавили лёгкий снегопад.',
+            },
+        ],
+    },
+    {
         version: '0.6.0',
         title: 'Компактный интерфейс, журнал и переводы',
         changes: [

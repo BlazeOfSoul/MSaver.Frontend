@@ -3,6 +3,7 @@
         <button
             type="button"
             class="main-header__brand"
+            [class.winter-brand]="winter()"
             aria-label="MSaver, на главную"
             [attr.title]="userName() || null"
             (click)="home.emit()"

@@ -1,0 +1,143 @@
+:host {
+    display: contents;
+}
+.garland,
+.snow {
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+}
+.garland {
+    position: absolute;
+    z-index: 1;
+    height: 3.75rem;
+    max-width: 86rem;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: min(8.375rem, 36%) 1fr min(7.5rem, 32%);
+}
+.garland span,
+.garland::before,
+.garland::after {
+    background-repeat: round no-repeat;
+    animation: shimmer 4.7s ease-in-out infinite alternate;
+}
+.garland::before,
+.garland::after,
+.lights {
+    background-image: url('/images/winter/lights.webp');
+    background-size: 11.25rem 100%;
+}
+.garland .start {
+    background-image: url('/images/winter/start.webp');
+    background-size: 100% 100%;
+}
+.garland .star {
+    background-image: url('/images/winter/star.webp');
+    background-size: 10.25rem 100%;
+    animation-delay: -3.4s;
+}
+.garland .extra {
+    display: none;
+}
+/* Keep the deeper loops in the gaps between the brand, month and actions. */
+@media (min-width: 901px) {
+    .garland {
+        grid-template-columns: 8.375rem max(0px, 50% - 21.625rem) 1fr;
+    }
+}
+@media (min-width: 1100px) {
+    .garland {
+        grid-template-columns: 8.375rem 1fr 16.75rem max(0px, 50% - 27.5rem) 24rem;
+    }
+    .garland .extra {
+        display: block;
+    }
+    .garland .star:not(.extra) {
+        background-image: url('/images/winter/star-wide.webp');
+        background-size: 100% 100%;
+    }
+}
+@media (min-width: 1280px) {
+    .garland .star.extra {
+        background-image: url('/images/winter/star-wide.webp');
+        background-size: 100% 100%;
+    }
+}
+@media (min-width: 86rem) {
+    .garland::before,
+    .garland::after {
+        content: '';
+        position: absolute;
+        height: 100%;
+        width: 50vw;
+        right: 100%;
+    }
+    .garland::after {
+        right: auto;
+        left: 100%;
+    }
+}
+@keyframes shimmer {
+    from {
+        opacity: 0.84;
+    }
+    to {
+        opacity: 1;
+    }
+}
+.snow {
+    position: fixed;
+    overflow: hidden;
+    color: light-dark(#4887a9, #e9fbff);
+}
+.snow i {
+    position: absolute;
+    top: -1rem;
+    width: 3px;
+    height: 3px;
+    background: currentColor;
+    border-radius: 50%;
+    animation: snowfall linear infinite;
+}
+.snow i:nth-child(3n + 1) {
+    width: 10px;
+    height: 10px;
+    mask: url('/images/winter/flake.svg') center / contain no-repeat;
+}
+@keyframes snowfall {
+    0% {
+        transform: translateX(-6px);
+        opacity: 0;
+    }
+    9% {
+        opacity: 0.72;
+    }
+    36% {
+        transform: translate(10px, 36vh) rotate(90deg);
+        opacity: 0.54;
+    }
+    70% {
+        transform: translate(-8px, 70vh) rotate(180deg);
+        opacity: 0.32;
+    }
+    100% {
+        transform: translate(6px, 102vh) rotate(240deg);
+        opacity: 0;
+    }
+}
+@media (max-width: 900px) {
+    .snow i:nth-child(n + 9) {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce), print {
+    .garland span,
+    .garland::before,
+    .garland::after {
+        animation: none;
+    }
+    .snow {
+        display: none;
+    }
+}
