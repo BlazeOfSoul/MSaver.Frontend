@@ -224,6 +224,40 @@ describe('AddTransactionDialogComponent', () => {
         expect(host.querySelector('.dialog__amount-section .dialog__amount-card')).not.toBeNull();
     });
 
+    it('keeps only the last opened list visible when switching between account and category', () => {
+        component.draftChange.subscribe((next) => fixture.componentRef.setInput('draft', next));
+        fixture.componentRef.setInput('accountOptions', [
+            { value: 'account-id', label: 'Main' },
+            { value: 'cash', label: 'Cash' },
+        ]);
+        fixture.detectChanges();
+
+        const host = fixture.nativeElement as HTMLElement;
+        const [account, category] = host.querySelectorAll<HTMLButtonElement>(
+            'ms-select [role="combobox"]',
+        );
+        const click = (button: HTMLButtonElement) => {
+            button.click();
+            fixture.detectChanges();
+        };
+
+        click(account);
+        click(category);
+        expect(host.querySelectorAll('[role="listbox"]')).toHaveLength(1);
+        expect(account.getAttribute('aria-expanded')).toBe('false');
+        expect(category.getAttribute('aria-expanded')).toBe('true');
+
+        click(account);
+        expect(category.getAttribute('aria-expanded')).toBe('false');
+        click(host.querySelectorAll<HTMLButtonElement>('[role="option"]')[1]);
+        click(category);
+        expect(account.textContent).toContain('Cash');
+        expect(host.querySelectorAll('[role="listbox"]')).toHaveLength(1);
+        click(host.querySelector<HTMLButtonElement>('[role="option"]')!);
+        expect(host.querySelector('[role="listbox"]')).toBeNull();
+        expect(component.draft()).toEqual({ ...draft, accountId: 'cash' });
+    });
+
     it('renders the category dropdown with searchable filtering enabled', () => {
         fixture.detectChanges();
 

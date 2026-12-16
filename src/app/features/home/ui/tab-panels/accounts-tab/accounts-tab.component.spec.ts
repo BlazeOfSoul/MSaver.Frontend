@@ -58,6 +58,47 @@ describe('AccountsTabComponent', () => {
         fixture.componentRef.setInput('newAccountNameError', '');
     });
 
+    it('shows archived balances and restore actions separately from active accounts and transfers', () => {
+        const load = vi.fn();
+        const restore = vi.fn();
+        component.loadArchive.subscribe(load);
+        component.restoreAccount.subscribe(restore);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const [active, archive] = host.querySelectorAll<HTMLButtonElement>(
+            '[aria-label="Список счетов"] button',
+        );
+        expect(load).not.toHaveBeenCalled();
+        archive.click();
+        fixture.detectChanges();
+        expect(load).toHaveBeenCalledOnce();
+        expect(archive.getAttribute('aria-selected')).toBe('true');
+        expect(host.querySelector('ms-account-transfer-panel')).toBeNull();
+        expect(host.querySelector('ms-account-list-panel')).toBeNull();
+        fixture.componentRef.setInput('archive', {
+            status: 'ready',
+            accounts: [account({ id: 'travel', name: 'Отпуск' })],
+        });
+        fixture.detectChanges();
+        expect(host.textContent).toContain('100,00 Br');
+        const button = host.querySelector<HTMLButtonElement>(
+            '[aria-label="Вернуть счёт «Отпуск»"]',
+        )!;
+        button.click();
+        fixture.componentRef.setInput('saving', true);
+        fixture.detectChanges();
+        button.click();
+        expect(restore).toHaveBeenCalledExactlyOnceWith('travel');
+
+        fixture.componentRef.setInput('saving', false);
+        fixture.componentRef.setInput('archive', { status: 'ready', accounts: [] });
+        fixture.detectChanges();
+        expect(host.querySelector('[role="status"]')?.textContent).toContain('нет счетов');
+        active.click();
+        fixture.detectChanges();
+        expect(host.querySelector('ms-account-list-panel')).not.toBeNull();
+    });
+
     it('renders account list and transfer panels inside the accounts tab', () => {
         const debtAccount = account({
             id: 'debt-account',

@@ -200,7 +200,7 @@ describe('AccountListPanelComponent', () => {
         fixture.detectChanges();
         await fixture.whenStable();
         expect(host.querySelector('[role="dialog"]')?.textContent).toContain(
-            'Удалить счёт «Дома»?',
+            'Перенести счёт «Дома» в архив?',
         );
         expect(deleted).not.toHaveBeenCalled();
         const cancel = host.querySelector<HTMLElement>('[data-testid="cancel-delete-account"]')!;

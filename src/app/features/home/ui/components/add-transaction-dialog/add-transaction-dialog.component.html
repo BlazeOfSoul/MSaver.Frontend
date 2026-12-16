@@ -7,7 +7,6 @@
             aria-modal="true"
             aria-labelledby="transaction-dialog-title"
             (submit)="submit($event)"
-            (click)="$event.stopPropagation()"
         >
             <header class="dialog__header">
                 <div>
@@ -37,6 +36,7 @@
                     <div class="dialog__account-section">
                         <ms-select
                             label="Счёт"
+                            [contained]="true"
                             [options]="accountOptions()"
                             [value]="draft().accountId"
                             [disabled]="isEditMode()"
@@ -74,6 +74,7 @@
                     <div class="dialog__grid">
                         <ms-select
                             label="Категория"
+                            [contained]="true"
                             [options]="categoryOptions()"
                             [value]="draft().categoryId"
                             placeholder="Выберите категорию"

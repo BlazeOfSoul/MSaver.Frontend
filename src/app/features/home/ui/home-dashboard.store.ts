@@ -51,6 +51,7 @@ import { summarizeAccountTransfers } from './home-transfer-summary';
 import { nextAccountColor } from './home-account-colors';
 import { MsSelectOption } from '../../../shared/ui/select/select';
 import {
+    AccountArchiveState,
     AccountBalanceItem,
     AnalyticsMetricCard,
     AnalyticsCategoryMonthRow,
@@ -68,7 +69,7 @@ import {
     TransferRateDraft,
 } from './home-page.models';
 import { ACCOUNT_COLORS, CATEGORY_COLORS, CURRENCY_OPTIONS } from './home-page.constants';
-import { getApiFieldError, toFriendlyApiError } from '../../../core/api-error.utils';
+import { getApiFieldError, readApiError, toFriendlyApiError } from '../../../core/api-error.utils';
 import {
     addMonths,
     apiDateMonthKey,
@@ -325,6 +326,7 @@ export class HomeDashboardStore {
         }));
     readonly newAccountName = signal('');
     readonly lastCreatedAccountId = signal<string | null>(null);
+    readonly accountArchive = signal<AccountArchiveState | null>(null);
     readonly newAccountCurrency = signal('BYN');
     readonly newAccountInitialBalance = signal(0);
     readonly accountSortMode = signal<AccountSortMode>(readStoredAccountSortMode());
@@ -1771,8 +1773,70 @@ export class HomeDashboardStore {
             return;
         }
 
-        this.runMutation(this.homeApi.deleteAccount(accountId), 'Не удалось удалить счёт.', () =>
-            this.refreshAccountData(),
+        this.runMutation(
+            this.homeApi.deleteAccount(accountId),
+            'Не удалось архивировать счёт.',
+            () => this.refreshAccountData(),
+        );
+    }
+
+    loadAccountArchive(): void {
+        if (this.accountArchive()?.status === 'loading') return;
+
+        this.accountArchive.set({ status: 'loading' });
+        this.loadAllPages((page) => this.homeApi.getAccounts({ page, isArchived: true }))
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (accounts) => {
+                    this.accountArchive.set({
+                        status: 'ready',
+                        accounts: accounts.map((account) => ({
+                            id: account.id,
+                            name: account.name,
+                            balanceLabel: formatMoney(account.currentBalance, account.currencyCode),
+                            color: safeHexColor(account.color, ACCOUNT_COLORS[0]),
+                        })),
+                    });
+                },
+                error: (error) => {
+                    this.accountArchive.set({
+                        status: 'error',
+                        message: toFriendlyApiError(error, 'Не удалось загрузить архив счетов.'),
+                    });
+                },
+            });
+    }
+
+    restoreAccount(accountId: string): void {
+        const archive = this.accountArchive();
+        if (archive?.status !== 'ready' || this.isSaving()) return;
+        const account = archive.accounts.find((item) => item.id === accountId);
+        if (!account) return;
+
+        const message = 'Не удалось восстановить счёт.';
+        this.accountArchive.set({ status: 'ready', accounts: archive.accounts });
+        this.runMutation(
+            this.homeApi.restoreAccount(accountId),
+            message,
+            () => {
+                this.accountArchive.set({
+                    status: 'ready',
+                    accounts: archive.accounts.filter((item) => item.id !== accountId),
+                    restoredName: account.name,
+                });
+                this.refreshAccountData();
+            },
+            (error) => {
+                this.accountArchive.set({
+                    status: 'ready',
+                    accounts: archive.accounts,
+                    restoreError:
+                        readApiError(error)?.code === 'Account.NameAlreadyExists'
+                            ? `Сначала переименуйте активный счёт «${account.name}».`
+                            : toFriendlyApiError(error, message),
+                });
+            },
+            { reportGlobally: false },
         );
     }
 

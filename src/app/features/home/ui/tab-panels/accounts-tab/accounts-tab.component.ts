@@ -1,18 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
 import { FormControl } from '@angular/forms';
+import { SectionTabsComponent } from '../../../../../shared/ui/section-tabs/section-tabs';
 import { MsSelectOption, SelectComponent } from '../../../../../shared/ui/select/select';
 import { AccountListPanelComponent } from '../../components/account-list-panel/account-list-panel.component';
 import { AccountTransferPanelComponent } from '../../components/account-transfer-panel/account-transfer-panel.component';
-import { AccountBalanceItem, TransferDraft, TransferRateDraft } from '../../home-page.models';
+import {
+    AccountArchiveState,
+    AccountBalanceItem,
+    TransferDraft,
+    TransferRateDraft,
+} from '../../home-page.models';
 import { ChartCardComponent } from '../../components/chart-card/chart-card.component';
 import { AccountMonthActivity } from '../../home-account-activity';
 import { formatMoney } from '../../home-formatters';
+
+type AccountSubtab = 'active' | 'archive';
 
 @Component({
     selector: 'ms-accounts-tab',
     standalone: true,
     imports: [
+        SectionTabsComponent,
         AccountListPanelComponent,
         AccountTransferPanelComponent,
         ChartCardComponent,
@@ -21,12 +30,22 @@ import { formatMoney } from '../../home-formatters';
     templateUrl: './accounts-tab.component.html',
     styleUrls: [
         './accounts-tab.component.css',
+        './accounts-tab.archive.css',
         './accounts-tab.activity.css',
         './accounts-tab.overview.css',
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountsTabComponent {
+    readonly archive = input<AccountArchiveState | null>(null);
+    readonly tabs = [
+        { id: 'active', label: 'Активные', icon: 'account_balance_wallet' },
+        { id: 'archive', label: 'Архив', icon: 'archive' },
+    ] as const;
+    readonly activeSubtab = signal<AccountSubtab>('active');
+    readonly loadArchive = output<void>();
+    readonly restoreAccount = output<string>();
+
     monthLabel = input('');
     monthActivity = input<ReadonlyMap<string, AccountMonthActivity> | null>(null);
     readonly money = formatMoney;
@@ -105,4 +124,9 @@ export class AccountsTabComponent {
             description: chart.accounts[0].currencyLabel,
         })),
     );
+
+    setActiveSubtab(tab: AccountSubtab): void {
+        this.activeSubtab.set(tab);
+        if (tab === 'archive') this.loadArchive.emit();
+    }
 }

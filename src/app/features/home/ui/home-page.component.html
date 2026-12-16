@@ -126,6 +126,9 @@
                             @case ('accounts') {
                                 @defer (on immediate) {
                                     <ms-accounts-tab
+                                        [archive]="dashboard.accountArchive()"
+                                        (loadArchive)="dashboard.loadAccountArchive()"
+                                        (restoreAccount)="dashboard.restoreAccount($event)"
                                         [accountOrderItems]="dashboard.accountOrderItems()"
                                         (reorderAccounts)="dashboard.reorderAccounts($event)"
                                         [accounts]="accountList()"

@@ -60,6 +60,18 @@ export interface AccountBalanceItem {
     isPrimary: boolean;
 }
 
+export type AccountArchiveState =
+    | { status: 'loading' }
+    | { status: 'error'; message: string }
+    | {
+          status: 'ready';
+          accounts: ReadonlyArray<
+              Pick<AccountBalanceItem, 'id' | 'name' | 'balanceLabel' | 'color'>
+          >;
+          restoredName?: string;
+          restoreError?: string;
+      };
+
 export interface TransferRateDraft {
     rate: number | null;
     // Keep the displayed direction after the user edits the rate for this pair.

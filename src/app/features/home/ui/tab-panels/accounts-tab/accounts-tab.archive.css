@@ -1,0 +1,115 @@
+.account-views {
+    --section-tab-active: color-mix(in srgb, var(--color-ms-primary) 12%, transparent);
+    --section-tab-ink: var(--color-ms-primary-soft);
+    margin-bottom: 0.8rem;
+}
+
+.archive-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: start;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.35rem 0.65rem;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 1px solid color-mix(in srgb, var(--color-ms-primary) 28%, transparent);
+    border-radius: 0.6rem;
+    cursor: pointer;
+    color: var(--color-ms-primary-soft);
+    background: color-mix(in srgb, var(--color-ms-primary) 12%, transparent);
+}
+
+.archive-action:hover {
+    color: var(--color-ms-light);
+    border-color: var(--color-ms-primary);
+}
+
+.archive-action:focus-visible {
+    outline: 2px solid var(--color-ms-primary);
+    outline-offset: 2px;
+}
+
+.archive-action .material-symbols-outlined {
+    font-size: 1.15rem;
+}
+
+.archive-action:disabled {
+    cursor: wait;
+    opacity: 0.55;
+}
+
+.archive h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.archive-count {
+    color: var(--color-ms-light-dark);
+    font-size: 0.8rem;
+    padding: 0.12rem 0.5rem;
+    border-radius: 1rem;
+    background: var(--color-ms-white-alpha-08);
+}
+
+.archive p {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--color-ms-light-dark);
+    overflow-wrap: anywhere;
+}
+
+.archive p[role='alert'] {
+    color: var(--color-ms-danger);
+}
+
+.archive .archive-success {
+    color: var(--color-ms-primary-soft);
+}
+
+.archive-empty {
+    padding: 1.5rem 0;
+    text-align: center;
+}
+
+.archive-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(0.45rem, 2vw, 0.85rem);
+    padding: 0.85rem 0;
+    border-top: 1px solid var(--color-ms-border);
+}
+
+.archive-row:last-child {
+    padding-bottom: 0;
+}
+
+.archive-mark {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 1.2rem;
+    border-radius: 0.65rem;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.archive-details {
+    display: grid;
+    gap: 0.2rem;
+    overflow-wrap: anywhere;
+    font-size: 0.92rem;
+    line-height: 1.3;
+    color: var(--color-ms-light);
+}
+
+.archive-details span {
+    font-size: 0.82rem;
+    color: var(--color-ms-light-dark);
+    font-variant-numeric: tabular-nums;
+}

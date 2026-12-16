@@ -21,6 +21,24 @@ describe('HomeApiService', () => {
         httpMock.verify();
     });
 
+    it('only requests archived accounts explicitly and restores the original account by id', () => {
+        service.getAccounts().subscribe();
+        const active = httpMock.expectOne((req) => req.url === `${environment.apiUrl}/Accounts`);
+        expect(active.request.params.get('isArchived')).toBe('false');
+        active.flush({ items: [] });
+
+        service.getAccounts({ page: 2, isArchived: true }).subscribe();
+        const archive = httpMock.expectOne((req) => req.url === `${environment.apiUrl}/Accounts`);
+        expect(archive.request.params.get('isArchived')).toBe('true');
+        expect(archive.request.params.get('page')).toBe('2');
+        archive.flush({ items: [] });
+
+        service.restoreAccount('travel').subscribe();
+        const restore = httpMock.expectOne(`${environment.apiUrl}/Accounts/travel/restore`);
+        expect(restore.request.method).toBe('POST');
+        restore.flush('travel');
+    });
+
     it('updates a schedule through PUT while preserving its active state and monthly anchor', () => {
         const payload = {
             accountId: 'account-id',

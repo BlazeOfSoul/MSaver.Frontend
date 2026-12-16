@@ -79,7 +79,11 @@ function transactions(isArchived: boolean): TransactionResponse[] {
 function setup(isArchived: boolean) {
     let archived = isArchived;
     const api = {
-        getAccounts: vi.fn(() => of(page(archived ? [main] : [main, thailand]))),
+        getAccounts: vi.fn(({ isArchived }: { isArchived?: boolean }) =>
+            isArchived
+                ? of(page(archived ? [{ ...thailand, isArchived: true }] : []))
+                : of(page(archived ? [main] : [main, thailand])),
+        ),
         getCurrentUser: vi.fn(() =>
             of({ id: 'test-user', username: 'Test', email: 'test@example.com' }),
         ),
@@ -113,6 +117,10 @@ function setup(isArchived: boolean) {
         ),
         deleteAccount: vi.fn((id: string) => {
             archived = true;
+            return of(id);
+        }),
+        restoreAccount: vi.fn((id: string) => {
+            archived = false;
             return of(id);
         }),
     };
@@ -182,6 +190,52 @@ describe('Archived account history', () => {
         expect(dashboard.accounts().map((account) => account.id)).toEqual([main.id]);
         expect(dashboard.summaryCards().find((card) => card.id === 'expense')?.value).toBe(before);
         expect(dashboard.exchangeRateNotice()).toBe('');
+    });
+
+    it('loads the archive on demand and makes a restored account available without duplicating history', () => {
+        const { api, dashboard } = setup(true);
+        dashboard.loadDashboard();
+        const journal = dashboard.transactions();
+        expect(api.getAccounts).toHaveBeenCalledExactlyOnceWith({ page: 1 });
+        dashboard.loadAccountArchive();
+        expect(api.getAccounts).toHaveBeenLastCalledWith({ page: 1, isArchived: true });
+        expect(dashboard.accountArchive()).toMatchObject({
+            status: 'ready',
+            accounts: [{ id: thailand.id, balanceLabel: formatMoney(0, 'THB') }],
+        });
+        expect(dashboard.accountOptions().map((option) => option.value)).toEqual([main.id]);
+
+        dashboard.restoreAccount(main.id);
+        dashboard.restoreAccount(thailand.id);
+        dashboard.restoreAccount(thailand.id);
+
+        expect(api.restoreAccount).toHaveBeenCalledExactlyOnceWith(thailand.id);
+        expect(dashboard.accountArchive()).toEqual({
+            status: 'ready',
+            accounts: [],
+            restoredName: thailand.name,
+        });
+        expect(dashboard.accountOptions().map((option) => option.value)).toContain(thailand.id);
+        expect(dashboard.transactions()).toEqual(journal);
+    });
+
+    it('keeps the archived account available for another attempt after a failed restore', () => {
+        const { api, dashboard } = setup(true);
+        dashboard.loadDashboard();
+        api.getAccounts.mockReturnValueOnce(throwError(() => new Error('offline')));
+        dashboard.loadAccountArchive();
+        expect(dashboard.accountArchive()?.status).toBe('error');
+        dashboard.loadAccountArchive();
+        api.restoreAccount.mockReturnValueOnce(throwError(() => new Error('offline')));
+        dashboard.restoreAccount(thailand.id);
+        expect(dashboard.accountArchive()).toMatchObject({
+            status: 'ready',
+            accounts: [{ id: thailand.id }],
+            restoreError: 'Не удалось восстановить счёт.',
+        });
+        expect(dashboard.accounts().map((account) => account.id)).toEqual([main.id]);
+        dashboard.restoreAccount(thailand.id);
+        expect(dashboard.accounts().map((account) => account.id)).toContain(thailand.id);
     });
 
     it('marks a partial total and still shows the original currency when a rate is unavailable', () => {

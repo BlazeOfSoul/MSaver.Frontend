@@ -106,7 +106,9 @@
     .ms-select__dropdown {
         max-height: 13rem;
     }
+}
 
+@media (max-width: 480px), (pointer: coarse) {
     :host(.ms-select-host--contained) .ms-select__shell--open {
         overflow: hidden;
     }

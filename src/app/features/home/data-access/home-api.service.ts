@@ -60,11 +60,13 @@ export class HomeApiService {
         );
     }
 
-    getAccounts(request: ListRequestParams = {}): Observable<PagedResponse<AccountResponse>> {
+    getAccounts(
+        request: ListRequestParams & { isArchived?: boolean } = {},
+    ): Observable<PagedResponse<AccountResponse>> {
         const params = new HttpParams()
             .set('page', request.page ?? 1)
             .set('size', request.size ?? LIST_SIZE)
-            .set('isArchived', false)
+            .set('isArchived', request.isArchived ?? false)
             .set('sortBy', 'name')
             .set('sortDirection', 'asc');
 
@@ -87,6 +89,10 @@ export class HomeApiService {
 
     deleteAccount(accountId: string): Observable<string> {
         return this.http.delete<string>(`${this.baseUrl}/Accounts/${accountId}`);
+    }
+
+    restoreAccount(accountId: string): Observable<string> {
+        return this.http.post<string>(`${this.baseUrl}/Accounts/${accountId}/restore`, null);
     }
 
     getMonthBalance(

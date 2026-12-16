@@ -1,175 +1,267 @@
-<section class="accounts-layout">
-    <ms-account-list-panel
-        [accountOrderItems]="accountOrderItems()"
-        (reorderAccounts)="reorderAccounts.emit($event)"
-        [accounts]="accounts()"
-        [allAccounts]="allAccounts()"
-        [currencyOptions]="currencyOptions()"
-        [accountFilterOptions]="accountFilterOptions()"
-        [searchControl]="searchControl()"
-        [selectedAccountId]="selectedAccountId()"
-        [summaryBalanceLabel]="summaryBalanceLabel()"
-        [summaryBalanceValue]="summaryBalanceValue()"
-        [newAccountName]="newAccountName()"
-        [newAccountCurrency]="newAccountCurrency()"
-        [newAccountInitialBalance]="newAccountInitialBalance()"
-        [newAccountNameError]="newAccountNameError()"
-        [createdAccountId]="createdAccountId()"
-        [accountEditRevision]="accountEditRevision()"
-        [accountEditError]="accountEditError()"
-        [saving]="saving()"
-        (newAccountNameChange)="newAccountNameChange.emit($event)"
-        (newAccountCurrencyChange)="newAccountCurrencyChange.emit($event)"
-        (newAccountInitialBalanceChange)="newAccountInitialBalanceChange.emit($event)"
-        (createAccount)="createAccount.emit($event)"
-        (deleteAccount)="deleteAccount.emit($event)"
-        (renameAccount)="renameAccount.emit($event)"
-        (accountChange)="accountChange.emit($event)"
-    ></ms-account-list-panel>
+<ms-section-tabs
+    class="account-views"
+    aria-label="Список счетов"
+    prefix="account"
+    [options]="tabs"
+    [selected]="activeSubtab()"
+    [inert]="saving()"
+    (selectedChange)="setActiveSubtab($event)"
+/>
 
-    <article class="panel">
-        <div class="panel__header">
-            <div>
-                <h2>Перевод между счетами</h2>
-            </div>
-        </div>
-
-        <ms-account-transfer-panel
-            [allAccounts]="allAccounts()"
-            [accountOptions]="accountOptions()"
-            [transferDraft]="transferDraft()"
-            [transferRateError]="transferRateError()"
-            [rateLoading]="rateLoading()"
-            [saving]="saving()"
-            (transferDraftChange)="transferDraftChange.emit($event)"
-            (transferRateChange)="transferRateChange.emit($event)"
-            (submitTransfer)="submitTransfer.emit()"
-        ></ms-account-transfer-panel>
-    </article>
-    @if (selectedBalanceChart(); as chart) {
-        <section class="account-overview" aria-label="Баланс по счетам">
-            <header class="account-overview__header">
-                <div>
-                    <h2>Остатки по счетам</h2>
-                    <p>{{ monthLabel() }}</p>
-                </div>
-                @if (balanceCharts().length > 4) {
-                    <ms-select
-                        class="account-currency-select"
-                        label="Валюта счетов"
-                        [options]="balanceCurrencyOptions()"
-                        [value]="chart.currency"
-                        [searchable]="true"
-                        searchPlaceholder="Код или название валюты"
-                        emptyText="Валюта не найдена"
-                        (valueChange)="selectedCurrency.set($event)"
-                    />
-                } @else if (balanceCharts().length > 1) {
-                    <div class="account-currencies" role="group" aria-label="Валюта счетов">
-                        @for (item of balanceCharts(); track item.currency) {
-                            <button
-                                type="button"
-                                [attr.aria-pressed]="chart.currency === item.currency"
-                                (click)="selectedCurrency.set(item.currency)"
-                            >
-                                {{ item.currency }}
-                            </button>
-                        }
-                    </div>
-                }
+@if (activeSubtab() === 'archive') {
+    @let state = archive();
+    <section
+        class="accounts-layout"
+        id="account-panel-archive"
+        role="tabpanel"
+        aria-labelledby="account-tab-archive"
+    >
+        <article class="panel archive">
+            <header class="panel__header">
+                <h2>
+                    Архивные счета
+                    @if (state && state.status === 'ready') {
+                        <span class="archive-count">{{ state.accounts.length }}</span>
+                    }
+                </h2>
+                <p>Остатки не входят в общий баланс. История операций сохранена.</p>
             </header>
-            <div class="account-overview__totals">
-                <div>
-                    <span>Общий остаток · {{ chart.currency }}</span>
-                    <strong [class.negative]="chart.balance < 0">{{
-                        money(chart.balance, chart.currency)
-                    }}</strong>
-                </div>
-                <div class="account-overview__change">
-                    <span>Изменение за месяц</span>
-                    <strong [class.positive]="chart.change > 0" [class.negative]="chart.change < 0">
-                        {{ chart.change > 0 ? '+' : '' }}{{ money(chart.change, chart.currency) }}
-                    </strong>
-                </div>
-            </div>
-            <ms-chart-card
-                title="Баланс по счетам"
-                [subtitle]="chart.currency + ' · ' + monthLabel()"
-                [embedded]="true"
-                type="bar"
-                [horizontal]="true"
-                [unit]="chart.currency"
-                [labels]="chart.labels"
-                [datasets]="chart.datasets"
-                [height]="chart.height"
-            />
-            <details class="account-activity">
-                <summary>Движение по счетам</summary>
-                <p class="account-activity__hint">
-                    Поступления и списания включают переводы. Максимальный остаток учитывает все
-                    операции месяца, в том числе суммы до перевода на другой счёт.
-                </p>
-                @if (monthActivity()) {
-                    <div class="account-activity__list">
-                        @for (account of chart.accounts; track account.id) {
-                            @if (account.activity; as activity) {
-                                <article class="account-activity__item">
-                                    <h3>
-                                        <span [style.background]="account.color"></span
-                                        >{{ account.name }}
-                                    </h3>
-                                    <dl>
-                                        <div>
-                                            <dt>На начало месяца</dt>
-                                            <dd>{{ money(activity.opening, chart.currency) }}</dd>
-                                        </div>
-                                        <div>
-                                            <dt>Поступления</dt>
-                                            <dd class="positive">
-                                                {{ activity.incoming ? '+' : ''
-                                                }}{{ money(activity.incoming, chart.currency) }}
-                                            </dd>
-                                            <small
-                                                >Из них переводы:
-                                                {{
-                                                    money(activity.transferIn, chart.currency)
-                                                }}</small
-                                            >
-                                        </div>
-                                        <div>
-                                            <dt>Списания</dt>
-                                            <dd class="negative">
-                                                {{ activity.outgoing ? '−' : ''
-                                                }}{{ money(activity.outgoing, chart.currency) }}
-                                            </dd>
-                                            <small
-                                                >Из них переводы:
-                                                {{
-                                                    money(activity.transferOut, chart.currency)
-                                                }}</small
-                                            >
-                                        </div>
-                                        <div>
-                                            <dt>На конец периода</dt>
-                                            <dd>{{ money(activity.closing, chart.currency) }}</dd>
-                                        </div>
-                                    </dl>
-                                    <p class="account-activity__peak">
-                                        Максимальный остаток за месяц
-                                        <strong>{{
-                                            money(activity.maximum, chart.currency)
-                                        }}</strong>
-                                    </p>
-                                </article>
-                            }
-                        }
-                    </div>
-                } @else {
-                    <p role="status">
-                        Расшифровка появится после загрузки полной истории операций.
+            @if (state && state.status === 'error') {
+                <p role="alert">{{ state.message }}</p>
+                <button type="button" class="archive-action" (click)="loadArchive.emit()">
+                    Повторить
+                </button>
+            } @else if (state && state.status === 'ready') {
+                @if (state.restoredName) {
+                    <p class="archive-success" role="status">
+                        Счёт «{{ state.restoredName }}» снова в активных.
                     </p>
                 }
-            </details>
-        </section>
-    }
-</section>
+                @if (state.restoreError) {
+                    <p role="alert">{{ state.restoreError }}</p>
+                }
+                <div>
+                    @for (account of state.accounts; track account.id) {
+                        <div class="archive-row">
+                            <span
+                                class="material-symbols-outlined archive-mark"
+                                aria-hidden="true"
+                                [style.color]="account.color"
+                                >account_balance_wallet</span
+                            >
+                            <div class="archive-details">
+                                <strong>{{ account.name }}</strong>
+                                <span>{{ account.balanceLabel }}</span>
+                            </div>
+                            <button
+                                type="button"
+                                class="archive-action"
+                                [attr.aria-label]="'Вернуть счёт «' + account.name + '»'"
+                                [disabled]="saving()"
+                                (click)="restoreAccount.emit(account.id)"
+                            >
+                                <span class="material-symbols-outlined" aria-hidden="true"
+                                    >unarchive</span
+                                >
+                                Вернуть
+                            </button>
+                        </div>
+                    } @empty {
+                        <p class="archive-empty" role="status">В архиве пока нет счетов.</p>
+                    }
+                </div>
+            } @else {
+                <p role="status">Загружаем архив…</p>
+            }
+        </article>
+    </section>
+} @else {
+    <section
+        class="accounts-layout"
+        id="account-panel-active"
+        role="tabpanel"
+        aria-labelledby="account-tab-active"
+    >
+        <ms-account-list-panel
+            [accountOrderItems]="accountOrderItems()"
+            (reorderAccounts)="reorderAccounts.emit($event)"
+            [accounts]="accounts()"
+            [allAccounts]="allAccounts()"
+            [currencyOptions]="currencyOptions()"
+            [accountFilterOptions]="accountFilterOptions()"
+            [searchControl]="searchControl()"
+            [selectedAccountId]="selectedAccountId()"
+            [summaryBalanceLabel]="summaryBalanceLabel()"
+            [summaryBalanceValue]="summaryBalanceValue()"
+            [newAccountName]="newAccountName()"
+            [newAccountCurrency]="newAccountCurrency()"
+            [newAccountInitialBalance]="newAccountInitialBalance()"
+            [newAccountNameError]="newAccountNameError()"
+            [createdAccountId]="createdAccountId()"
+            [accountEditRevision]="accountEditRevision()"
+            [accountEditError]="accountEditError()"
+            [saving]="saving()"
+            (newAccountNameChange)="newAccountNameChange.emit($event)"
+            (newAccountCurrencyChange)="newAccountCurrencyChange.emit($event)"
+            (newAccountInitialBalanceChange)="newAccountInitialBalanceChange.emit($event)"
+            (createAccount)="createAccount.emit($event)"
+            (deleteAccount)="deleteAccount.emit($event)"
+            (renameAccount)="renameAccount.emit($event)"
+            (accountChange)="accountChange.emit($event)"
+        ></ms-account-list-panel>
+
+        <article class="panel">
+            <div class="panel__header">
+                <div>
+                    <h2>Перевод между счетами</h2>
+                </div>
+            </div>
+
+            <ms-account-transfer-panel
+                [allAccounts]="allAccounts()"
+                [accountOptions]="accountOptions()"
+                [transferDraft]="transferDraft()"
+                [transferRateError]="transferRateError()"
+                [rateLoading]="rateLoading()"
+                [saving]="saving()"
+                (transferDraftChange)="transferDraftChange.emit($event)"
+                (transferRateChange)="transferRateChange.emit($event)"
+                (submitTransfer)="submitTransfer.emit()"
+            ></ms-account-transfer-panel>
+        </article>
+        @if (selectedBalanceChart(); as chart) {
+            <section class="account-overview" aria-label="Баланс по счетам">
+                <header class="account-overview__header">
+                    <div>
+                        <h2>Остатки по счетам</h2>
+                        <p>{{ monthLabel() }}</p>
+                    </div>
+                    @if (balanceCharts().length > 4) {
+                        <ms-select
+                            class="account-currency-select"
+                            label="Валюта счетов"
+                            [options]="balanceCurrencyOptions()"
+                            [value]="chart.currency"
+                            [searchable]="true"
+                            searchPlaceholder="Код или название валюты"
+                            emptyText="Валюта не найдена"
+                            (valueChange)="selectedCurrency.set($event)"
+                        />
+                    } @else if (balanceCharts().length > 1) {
+                        <div class="account-currencies" role="group" aria-label="Валюта счетов">
+                            @for (item of balanceCharts(); track item.currency) {
+                                <button
+                                    type="button"
+                                    [attr.aria-pressed]="chart.currency === item.currency"
+                                    (click)="selectedCurrency.set(item.currency)"
+                                >
+                                    {{ item.currency }}
+                                </button>
+                            }
+                        </div>
+                    }
+                </header>
+                <div class="account-overview__totals">
+                    <div>
+                        <span>Общий остаток · {{ chart.currency }}</span>
+                        <strong [class.negative]="chart.balance < 0">{{
+                            money(chart.balance, chart.currency)
+                        }}</strong>
+                    </div>
+                    <div class="account-overview__change">
+                        <span>Изменение за месяц</span>
+                        <strong
+                            [class.positive]="chart.change > 0"
+                            [class.negative]="chart.change < 0"
+                        >
+                            {{ chart.change > 0 ? '+' : ''
+                            }}{{ money(chart.change, chart.currency) }}
+                        </strong>
+                    </div>
+                </div>
+                <ms-chart-card
+                    title="Баланс по счетам"
+                    [subtitle]="chart.currency + ' · ' + monthLabel()"
+                    [embedded]="true"
+                    type="bar"
+                    [horizontal]="true"
+                    [unit]="chart.currency"
+                    [labels]="chart.labels"
+                    [datasets]="chart.datasets"
+                    [height]="chart.height"
+                />
+                <details class="account-activity">
+                    <summary>Движение по счетам</summary>
+                    <p class="account-activity__hint">
+                        Поступления и списания включают переводы. Максимальный остаток учитывает все
+                        операции месяца, в том числе суммы до перевода на другой счёт.
+                    </p>
+                    @if (monthActivity()) {
+                        <div class="account-activity__list">
+                            @for (account of chart.accounts; track account.id) {
+                                @if (account.activity; as activity) {
+                                    <article class="account-activity__item">
+                                        <h3>
+                                            <span [style.background]="account.color"></span
+                                            >{{ account.name }}
+                                        </h3>
+                                        <dl>
+                                            <div>
+                                                <dt>На начало месяца</dt>
+                                                <dd>
+                                                    {{ money(activity.opening, chart.currency) }}
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt>Поступления</dt>
+                                                <dd class="positive">
+                                                    {{ activity.incoming ? '+' : ''
+                                                    }}{{ money(activity.incoming, chart.currency) }}
+                                                </dd>
+                                                <small
+                                                    >Из них переводы:
+                                                    {{
+                                                        money(activity.transferIn, chart.currency)
+                                                    }}</small
+                                                >
+                                            </div>
+                                            <div>
+                                                <dt>Списания</dt>
+                                                <dd class="negative">
+                                                    {{ activity.outgoing ? '−' : ''
+                                                    }}{{ money(activity.outgoing, chart.currency) }}
+                                                </dd>
+                                                <small
+                                                    >Из них переводы:
+                                                    {{
+                                                        money(activity.transferOut, chart.currency)
+                                                    }}</small
+                                                >
+                                            </div>
+                                            <div>
+                                                <dt>На конец периода</dt>
+                                                <dd>
+                                                    {{ money(activity.closing, chart.currency) }}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                        <p class="account-activity__peak">
+                                            Максимальный остаток за месяц
+                                            <strong>{{
+                                                money(activity.maximum, chart.currency)
+                                            }}</strong>
+                                        </p>
+                                    </article>
+                                }
+                            }
+                        </div>
+                    } @else {
+                        <p role="status">
+                            Расшифровка появится после загрузки полной истории операций.
+                        </p>
+                    }
+                </details>
+            </section>
+        }
+    </section>
+}

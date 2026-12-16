@@ -243,7 +243,8 @@ export class SelectComponent {
         if (!trigger || !view) return;
         const bounds = trigger.getBoundingClientRect();
         // Contained mobile dropdowns participate in the form's own scrolling.
-        if (!bounds.height || (this.contained() && view.innerWidth <= 480)) {
+        const inline = this.contained() && (view.innerWidth <= 480 || this.isCoarsePointerDevice());
+        if (!bounds.height || inline) {
             this.automaticPlacement.set(null);
             this.dropdownMaxHeight.set(null);
             return;

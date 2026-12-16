@@ -135,14 +135,13 @@
                                 @if (!account.isPrimary) {
                                     <button
                                         type="button"
-                                        class="row-actions-destructive"
                                         data-testid="delete-account"
                                         [disabled]="saving()"
                                         (click)="closeMenu(trigger); openDeleteDialog(account)"
                                     >
                                         <span class="material-symbols-outlined" aria-hidden="true"
-                                            >delete</span
-                                        >Удалить счёт
+                                            >archive</span
+                                        >В архив
                                     </button>
                                 }
                             </div>
@@ -177,9 +176,9 @@
         >
             <header class="account-dialog__header">
                 <div>
-                    <h2 id="delete-account-title">Удалить счёт «{{ account.name }}»?</h2>
+                    <h2 id="delete-account-title">Перенести счёт «{{ account.name }}» в архив?</h2>
                     <p id="delete-account-description">
-                        Счёт будет перемещён в архив и скрыт из списка. Его операции сохранятся.
+                        Операции сохранятся. Вернуть счёт можно на вкладке «Архив».
                     </p>
                 </div>
             </header>
@@ -195,13 +194,13 @@
                     Отмена
                 </ms-button>
                 <ms-button
-                    variant="danger"
+                    variant="primary"
                     [fullWidth]="true"
                     [disabled]="saving()"
                     data-testid="confirm-delete-account"
                     (onClick)="confirmDeleteAccount()"
                 >
-                    Удалить счёт
+                    В архив
                 </ms-button>
             </footer>
         </section>

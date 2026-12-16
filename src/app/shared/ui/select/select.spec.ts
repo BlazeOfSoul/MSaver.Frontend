@@ -236,7 +236,9 @@ describe('SelectComponent', () => {
 
         expect(host.classList.contains('ms-select-host--wrap-value')).toBe(true);
         // jsdom retains unresolved custom properties in computed styles.
-        expect(getComputedStyle(trigger!).minHeight).toMatch(/^(?:56px|var\(--input-height, 56px\))$/);
+        expect(getComputedStyle(trigger!).minHeight).toMatch(
+            /^(?:56px|var\(--input-height, 56px\))$/,
+        );
         expect(getComputedStyle(value!).whiteSpace).toBe('normal');
         expect(getComputedStyle(value!).overflow).toBe('visible');
         expect(getComputedStyle(value!).textOverflow).toBe('clip');
@@ -249,6 +251,30 @@ describe('SelectComponent', () => {
         const host = fixture.nativeElement as HTMLElement;
 
         expect(host.classList.contains('ms-select-host--contained')).toBe(true);
+    });
+
+    it('keeps contained lists in the form on wide touch screens even near the viewport edge', () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({
+            matches: query === '(pointer: coarse)',
+        }));
+        try {
+            fixture.componentRef.setInput('contained', true);
+            fixture.detectChanges();
+            const trigger = fixture.nativeElement.querySelector(
+                '[role="combobox"]',
+            ) as HTMLButtonElement;
+            vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+                top: window.innerHeight - 80,
+                bottom: window.innerHeight - 28,
+                height: 52,
+            } as DOMRect);
+            trigger.click();
+            fixture.detectChanges();
+            expect(fixture.componentInstance.resolvedDropdownPlacement()).toBe('bottom');
+            expect(fixture.componentInstance.dropdownMaxHeight()).toBeNull();
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it('can place the dropdown above the trigger when requested', () => {
