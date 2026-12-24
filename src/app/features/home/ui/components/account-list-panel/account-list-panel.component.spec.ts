@@ -97,7 +97,7 @@ describe('AccountListPanelComponent', () => {
         const host = fixture.nativeElement as HTMLElement;
         const header = host.querySelector<HTMLElement>('.accounts-summary');
         const createButton = header?.querySelector<HTMLElement>(
-            ':scope > ms-button[data-testid="open-account-dialog"]',
+            ':scope > ms-section-add-button ms-button[data-testid="open-account-dialog"]',
         );
 
         expect(createButton).not.toBeNull();

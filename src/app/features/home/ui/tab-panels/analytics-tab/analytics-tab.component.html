@@ -66,6 +66,14 @@
                         [datasets]="topExpenseDatasets()"
                     ></ms-chart-card>
 
+                    @if (dailyExpenses(); as expenses) {
+                        <ms-analytics-daily-expenses
+                            id="daily-expenses"
+                            [expenses]="expenses"
+                            [currency]="currencyCode()"
+                        />
+                    }
+
                     <div class="tag-chart-section">
                         <div class="analytics-section__header">
                             <span>Теги</span>
@@ -101,6 +109,23 @@
                             [height]="280"
                         ></ms-chart-card>
                     </div>
+                </section>
+            }
+
+            @case ('plan') {
+                <section
+                    role="tabpanel"
+                    id="analytics-panel-plan"
+                    aria-labelledby="analytics-tab-plan"
+                    tabindex="0"
+                >
+                    <ms-expense-plan
+                        [month]="selectedMonth()"
+                        [accounts]="accounts()"
+                        [accountId]="selectedAccountId()"
+                        [categories]="expenseCategories()"
+                        [transactions]="yearTransactions()"
+                    />
                 </section>
             }
 
@@ -140,33 +165,7 @@
                         [labels]="monthlyExpenseLabels()"
                         [datasets]="monthlyExpenseDatasets()"
                         [unit]="currencyCode()"
-                        [selectablePoints]="!!dailyExpenses()"
-                        (pointSelected)="showDailyExpenseMonth($event)"
-                    >
-                        @if (dailyExpenses()) {
-                            <ms-button
-                                chart-actions
-                                variant="neutral"
-                                appearance="outline"
-                                size="sm"
-                                [label]="dailyExpensesExpanded() ? 'Свернуть' : 'Раскрыть по дням'"
-                                [attr.aria-expanded]="dailyExpensesExpanded()"
-                                [attr.aria-controls]="
-                                    dailyExpensesExpanded() ? 'daily-expenses' : null
-                                "
-                                (onClick)="dailyExpensesExpanded.set(!dailyExpensesExpanded())"
-                            />
-                        }
-                    </ms-chart-card>
-
-                    @if (dailyExpensesExpanded() && dailyExpenses(); as expenses) {
-                        <ms-analytics-daily-expenses
-                            id="daily-expenses"
-                            [expenses]="expenses"
-                            [currency]="currencyCode()"
-                            (monthChange)="dailyExpenseMonthChange.emit($event)"
-                        />
-                    }
+                    ></ms-chart-card>
 
                     @if (yearBalancesReady()) {
                         <ms-chart-card

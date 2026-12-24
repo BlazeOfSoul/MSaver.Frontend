@@ -23,18 +23,12 @@
             </h2>
         </div>
 
-        <ms-button
-            appearance="icon"
-            variant="primary"
-            size="lg"
-            class="section-add-button"
-            [attr.data-testid]="addButtonTestId()"
+        <ms-section-add-button
+            [label]="addButtonAriaLabel()"
+            [testId]="addButtonTestId()"
             [disabled]="saving()"
-            (onClick)="add.emit()"
-            [attr.aria-label]="addButtonAriaLabel()"
-        >
-            <span class="material-symbols-outlined">add</span>
-        </ms-button>
+            (add)="add.emit()"
+        />
     </div>
 
     @if (categories().length) {
@@ -63,71 +57,70 @@
                     @if (category.debtBadgeLabel) {
                         <span class="category-chip__badge">{{ category.debtBadgeLabel }}</span>
                     }
-                    @if (canDeleteCategory(category) && listEditing()) {
-                        <button
-                            type="button"
-                            class="ui-category-remove category-chip__action"
-                            [disabled]="saving()"
-                            [attr.aria-label]="
-                                'Удалить категорию «' +
+                    @if (canEditCategory(category)) {
+                        <ms-row-actions
+                            class="category-actions category-chip__action"
+                            [menuId]="'category-actions-' + category.id"
+                            [label]="
+                                'Действия с категорией «' +
                                 (category.displayName || category.name) +
                                 '»'
                             "
-                            (click)="deleteCategory.emit(category.id)"
+                            [disabled]="saving()"
                         >
-                            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                        </button>
+                            <button msRowAction="edit" (selected)="editCategory.emit(category)">
+                                Редактировать
+                            </button>
+                            <button
+                                msRowAction="delete"
+                                class="row-actions-destructive"
+                                (selected)="deleteCategory.emit(category)"
+                            >
+                                Удалить
+                            </button>
+                        </ms-row-actions>
                     }
                 </span>
             }
         </div>
-        @if (hasEditableCategories() || pageCount() > 1) {
+        @if (pageCount() > 1) {
             <div class="ui-cat-foot">
-                @if (pageCount() > 1) {
-                    <nav class="ui-cat-pages" [attr.aria-label]="'Страницы категорий: ' + title()">
-                        <span aria-live="polite" aria-atomic="true"
-                            >{{ firstIndex() + 1 }}–{{
-                                firstIndex() + visibleCategories().length
-                            }}
-                            из {{ categories().length }}</span
-                        >
-                        <button
-                            type="button"
-                            data-ui-category-prev
-                            [disabled]="page() === 0"
-                            [attr.aria-controls]="addButtonTestId() + '-items'"
-                            (click)="changePage(-1)"
-                            [attr.aria-label]="'Предыдущие категории: ' + title()"
-                        >
-                            <span class="material-symbols-outlined" aria-hidden="true"
-                                >chevron_left</span
-                            >
-                        </button>
-                        <button
-                            type="button"
-                            data-ui-category-next
-                            [disabled]="page() + 1 >= pageCount()"
-                            [attr.aria-controls]="addButtonTestId() + '-items'"
-                            (click)="changePage(1)"
-                            [attr.aria-label]="'Следующие категории: ' + title()"
-                        >
-                            <span class="material-symbols-outlined" aria-hidden="true"
-                                >chevron_right</span
-                            >
-                        </button>
-                    </nav>
-                }
-                @if (hasEditableCategories()) {
-                    <button
-                        type="button"
-                        class="ui-category-edit"
-                        [disabled]="saving()"
-                        [attr.aria-pressed]="listEditing()"
-                        (click)="toggleEditing()"
+                <nav class="ui-cat-pages" [attr.aria-label]="'Страницы категорий: ' + title()">
+                    <span aria-live="polite" aria-atomic="true"
+                        >{{ firstIndex() + 1 }}–{{ firstIndex() + visibleCategories().length }} из
+                        {{ categories().length }}</span
                     >
-                        {{ listEditing() ? 'Готово' : 'Править' }}
-                    </button>
-                }
+                    <ms-button
+                        appearance="icon"
+                        variant="neutral"
+                        size="sm"
+                        class="pagination__direction"
+                        data-ui-category-prev
+                        [disabled]="page() === 0"
+                        [attr.aria-controls]="addButtonTestId() + '-items'"
+                        (onClick)="changePage(-1)"
+                        [attr.aria-label]="'Предыдущие категории: ' + title()"
+                    >
+                        <span class="material-symbols-outlined" aria-hidden="true"
+                            >chevron_left</span
+                        >
+                    </ms-button>
+                    <ms-button
+                        appearance="icon"
+                        variant="neutral"
+                        size="sm"
+                        class="pagination__direction"
+                        data-ui-category-next
+                        [disabled]="page() + 1 >= pageCount()"
+                        [attr.aria-controls]="addButtonTestId() + '-items'"
+                        (onClick)="changePage(1)"
+                        [attr.aria-label]="'Следующие категории: ' + title()"
+                    >
+                        <span class="material-symbols-outlined" aria-hidden="true"
+                            >chevron_right</span
+                        >
+                    </ms-button>
+                </nav>
             </div>
         }
     } @else {

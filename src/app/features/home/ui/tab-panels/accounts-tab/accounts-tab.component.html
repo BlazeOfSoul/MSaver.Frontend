@@ -28,14 +28,30 @@
             </header>
             @if (state && state.status === 'error') {
                 <p role="alert">{{ state.message }}</p>
-                <button type="button" class="archive-action" (click)="loadArchive.emit()">
-                    Повторить
-                </button>
+                <ms-button appearance="quiet-outline" size="sm" (onClick)="loadArchive.emit()"
+                    >Повторить</ms-button
+                >
             } @else if (state && state.status === 'ready') {
                 @if (state.restoredName) {
                     <p class="archive-success" role="status">
                         Счёт «{{ state.restoredName }}» снова в активных.
                     </p>
+                }
+                @if (state.deletedName) {
+                    <p class="archive-success" role="status">
+                        Счёт «{{ state.deletedName }}» удалён навсегда.
+                    </p>
+                }
+                @if (pendingDeletion(); as account) {
+                    <ms-delete-confirmation
+                        [title]="'Удалить счёт «' + account.name + '» навсегда?'"
+                        description="Счёт, все его операции, планы расходов и регулярные платежи будут удалены без возможности восстановления. Записи о переводах на других счетах и их балансы сохранятся."
+                        confirmLabel="Удалить навсегда"
+                        [saving]="saving()"
+                        [error]="deleteAttempted() ? (state.deleteError ?? '') : ''"
+                        (closed)="deleteId.set(null)"
+                        (confirmed)="confirmDelete(account.id)"
+                    />
                 }
                 @if (state.restoreError) {
                     <p role="alert">{{ state.restoreError }}</p>
@@ -53,18 +69,34 @@
                                 <strong>{{ account.name }}</strong>
                                 <span>{{ account.balanceLabel }}</span>
                             </div>
-                            <button
-                                type="button"
+                            <ms-button
+                                appearance="quiet-outline"
+                                size="sm"
                                 class="archive-action"
                                 [attr.aria-label]="'Вернуть счёт «' + account.name + '»'"
                                 [disabled]="saving()"
-                                (click)="restoreAccount.emit(account.id)"
+                                (onClick)="restoreAccount.emit(account.id)"
                             >
                                 <span class="material-symbols-outlined" aria-hidden="true"
                                     >unarchive</span
                                 >
                                 Вернуть
-                            </button>
+                            </ms-button>
+                            <ms-button
+                                appearance="ghost"
+                                variant="danger"
+                                size="sm"
+                                class="archive-action archive-remove"
+                                [attr.aria-label]="'Удалить счёт «' + account.name + '» навсегда'"
+                                title="Удалить навсегда"
+                                [disabled]="saving()"
+                                (onClick)="askDelete(account.id)"
+                            >
+                                <span class="material-symbols-outlined" aria-hidden="true"
+                                    >delete</span
+                                >
+                                Удалить
+                            </ms-button>
                         </div>
                     } @empty {
                         <p class="archive-empty" role="status">В архиве пока нет счетов.</p>
@@ -150,13 +182,15 @@
                     } @else if (balanceCharts().length > 1) {
                         <div class="account-currencies" role="group" aria-label="Валюта счетов">
                             @for (item of balanceCharts(); track item.currency) {
-                                <button
-                                    type="button"
+                                <ms-button
+                                    appearance="tab"
+                                    variant="neutral"
+                                    [active]="chart.currency === item.currency"
                                     [attr.aria-pressed]="chart.currency === item.currency"
-                                    (click)="selectedCurrency.set(item.currency)"
+                                    (onClick)="selectedCurrency.set(item.currency)"
                                 >
                                     {{ item.currency }}
-                                </button>
+                                </ms-button>
                             }
                         </div>
                     }

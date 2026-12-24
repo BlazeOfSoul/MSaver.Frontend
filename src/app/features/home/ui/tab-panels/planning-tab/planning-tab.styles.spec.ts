@@ -44,8 +44,9 @@ describe('PlanningTab responsive styles', () => {
 
     it('gives the schedule actions a touch target of at least 44 pixels', () => {
         expect(actionStyles).toMatch(/\.row-actions-trigger\s*\{[^}]*width: 44px;[^}]*height: 44px;/s);
-        expect(listStyles).toMatch(/\.combo-plan-due button\s*\{[^}]*min-height: 44px;/s);
-        expect(template).toContain('class="row-actions-trigger"');
+        expect(listStyles).toContain('--control-height: 44px');
+        expect(template).toContain('(onClick)="completeRecurringTransaction(item)"');
+        expect(template).toContain('<ms-row-actions');
     });
 
     it('hides decorative Material Symbols from assistive technology', () => {

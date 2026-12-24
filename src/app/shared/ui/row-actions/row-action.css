@@ -1,0 +1,35 @@
+:host {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    padding: 0.35rem 0.65rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--color-ms-light);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.89rem;
+    text-align: start;
+}
+:host(:not(:first-child)) {
+    border-block-start: 1px solid var(--color-ms-border);
+}
+.material-symbols-outlined {
+    font-size: 18px;
+}
+:host(.row-actions-destructive) {
+    color: var(--color-ms-danger);
+}
+:host(:hover) {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+}
+:host(:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+:host(:disabled) {
+    opacity: 0.48;
+    cursor: default;
+}

@@ -70,9 +70,16 @@ button:focus-visible {
     }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 540px) {
     :host(.analytics-view-tabs) .material-symbols-outlined {
         display: none;
+    }
+}
+
+@media (max-width: 380px) {
+    :host(.analytics-view-tabs) button {
+        font-size: 0.75rem;
+        padding-inline: 0;
     }
 }
 

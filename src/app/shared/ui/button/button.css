@@ -1,3 +1,12 @@
+@media (max-width: 900px), (pointer: coarse) {
+    :host(.pagination__direction.ms-btn.ms-btn-icon.ms-btn-sm) {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        min-height: 44px;
+    }
+}
+
 :host(.ms-btn.ms-btn-quiet-outline) {
     --action-ink: color-mix(in oklab, var(--color-ms-primary) 52%, var(--color-ms-light));
     --action-stroke: color-mix(in oklab, var(--color-ms-primary) 43%, var(--color-ms-border));

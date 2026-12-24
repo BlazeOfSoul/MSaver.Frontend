@@ -43,13 +43,6 @@
         display: block;
         flex: 1 1 auto;
     }
-
-    ms-button.pagination__direction.ms-btn.ms-btn-icon.ms-btn-sm {
-        width: 2.75rem;
-        min-width: 2.75rem;
-        height: 2.75rem;
-        min-height: 2.75rem;
-    }
 }
 .journal-topline {
     display: grid;

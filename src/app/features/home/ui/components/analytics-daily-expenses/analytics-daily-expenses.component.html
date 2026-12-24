@@ -1,18 +1,10 @@
 <section class="daily-expenses" aria-labelledby="daily-expenses-heading">
     <header class="daily-expenses__header">
-        <div>
-            <h3 id="daily-expenses-heading">Расходы по дням</h3>
-            <p class="daily-expenses__total">
-                <span>Итого за месяц</span>
-                <strong aria-live="polite">{{ formatAmount(expenses()) }}</strong>
-            </p>
-        </div>
-        <ms-select
-            label="Месяц"
-            [options]="monthOptions()"
-            [value]="monthValue()"
-            (valueChange)="selectMonth($event)"
-        />
+        <h3 id="daily-expenses-heading">Расходы по дням</h3>
+        <p class="daily-expenses__total">
+            <span>Итого за месяц</span>
+            <strong aria-live="polite">{{ formatAmount(expenses()) }}</strong>
+        </p>
     </header>
 
     @if (expenses().unconverted.size) {
@@ -23,12 +15,7 @@
     }
 
     @if (expenses().datasets.length) {
-        <div
-            class="daily-expenses__plot"
-            tabindex="0"
-            role="region"
-            aria-label="График расходов по дням"
-        >
+        <div class="daily-expenses__plot" role="region" aria-label="График расходов по дням">
             <ms-chart-card
                 title="Расходы по дням"
                 subtitle="Дни месяца слева направо. Каждый цвет обозначает категорию."
@@ -91,6 +78,10 @@
                     } @else {
                         <p>В этот день расходов нет.</p>
                     }
+                } @else if (expenses().datasets.length) {
+                    <p>
+                        Нажмите на столбец или выберите день, чтобы увидеть расходы по категориям.
+                    </p>
                 }
             </div>
         </div>

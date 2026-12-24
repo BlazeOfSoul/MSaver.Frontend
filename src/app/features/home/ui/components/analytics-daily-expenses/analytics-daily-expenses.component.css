@@ -13,12 +13,21 @@
     color: var(--color-ms-light);
 }
 
-.daily-expenses__header,
+.daily-expenses__header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+}
+
 .daily-expenses__details {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 12rem);
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
     align-items: start;
     gap: 1rem;
+    border-top: 1px solid var(--color-ms-border);
+    padding-top: 0.9rem;
 }
 
 .daily-expenses h3,
@@ -32,7 +41,6 @@
     align-items: baseline;
     flex-wrap: wrap;
     gap: 0.3rem 0.75rem;
-    padding-top: 0.35rem;
 }
 
 .daily-expenses__total span,
@@ -43,11 +51,6 @@
 
 .daily-expenses__plot {
     min-width: 0;
-    overflow-x: auto;
-}
-
-.daily-expenses__plot ms-chart-card {
-    min-width: 39rem;
 }
 
 .daily-expenses ul {
@@ -76,12 +79,10 @@
     border-radius: 0.16rem;
 }
 
-.daily-expenses__details {
-    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
-    border-top: 1px solid var(--color-ms-border);
-    padding-top: 0.9rem;
+.daily-expenses__breakdown p {
+    font-size: 0.88rem;
+    line-height: 1.5;
 }
-
 .daily-expenses__breakdown h4 {
     display: flex;
     justify-content: space-between;
@@ -104,7 +105,6 @@
 }
 
 @media (max-width: 550px) {
-    .daily-expenses__header,
     .daily-expenses__details {
         grid-template-columns: minmax(0, 1fr);
     }

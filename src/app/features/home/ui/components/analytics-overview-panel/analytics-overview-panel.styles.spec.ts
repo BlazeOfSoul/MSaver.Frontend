@@ -33,7 +33,7 @@ describe('Analytics overview panel responsive styles', () => {
         );
     });
 
-    it('uses the shared equal-width switcher for the three analytics views', () => {
+    it('uses the shared equal-width switcher for analytics views', () => {
         const shared = readFileSync(
             join(process.cwd(), 'src/app/shared/ui/section-tabs/section-tabs.css'),
             'utf8',

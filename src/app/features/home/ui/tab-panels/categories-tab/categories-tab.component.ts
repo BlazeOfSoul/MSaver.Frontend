@@ -9,23 +9,24 @@ import {
     output,
     signal,
 } from '@angular/core';
+import { DeleteConfirmationComponent } from '../../components/delete-confirmation/delete-confirmation.component';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
     SectionTabsComponent,
     SectionTabOption,
 } from '../../../../../shared/ui/section-tabs/section-tabs';
 import { Button } from '../../../../../shared/ui/button/button';
+import { SectionAddButton } from '../../../../../shared/ui/button/section-add-button';
 import { InputComponent } from '../../../../../shared/ui/input/input';
 import { MsSelectOption } from '../../../../../shared/ui/select/select';
 import { CategoryGroupPanelComponent } from '../../components/category-group-panel/category-group-panel.component';
 import { NameColorDialogComponent } from '../../components/name-color-dialog/name-color-dialog.component';
 import { TagGroupCardComponent } from '../../components/tag-group-card/tag-group-card.component';
 import { CategoryMoveDirection } from '../../home-category-order.utils';
-import { CategoryBreakdownItem, TagGroupItem } from '../../home-page.models';
-import { PlanningTabComponent } from '../planning-tab/planning-tab.component';
+import { CategoryBreakdownItem, CategoryEdit, TagGroupItem } from '../../home-page.models';
 
 type CategoryType = CategoryBreakdownItem['type'];
-type CategorySubtab = 'items' | 'order' | 'budgets';
+type CategorySubtab = 'items' | 'order';
 type RecentlyMovedCategory = {
     id: string;
     direction: CategoryMoveDirection;
@@ -42,17 +43,18 @@ type CategoryDropEvent = {
     selector: 'ms-categories-tab',
     standalone: true,
     imports: [
+        DeleteConfirmationComponent,
         ReactiveFormsModule,
         CdkDrag,
         CdkDragHandle,
         CdkDropList,
         Button,
+        SectionAddButton,
         SectionTabsComponent,
         InputComponent,
         CategoryGroupPanelComponent,
         NameColorDialogComponent,
         TagGroupCardComponent,
-        PlanningTabComponent,
     ],
     templateUrl: './categories-tab.component.html',
     styleUrls: ['./categories-tab.component.css', './categories-tab.order-list.css'],
@@ -73,12 +75,10 @@ export class CategoriesTabComponent implements OnDestroy {
     categoryOptions = input.required<ReadonlyArray<MsSelectOption>>();
     searchControl = input.required<FormControl<string>>();
     saving = input(false);
-    categoryCreateError = input('');
-    categoryCreateRevision = input(0);
+    categorySaveError = input('');
+    categorySaveRevision = input(0);
     tagCreateError = input('');
     tagCreateRevision = input(0);
-    budgetMonth = input(new Date());
-    budgetAccountOptions = input<ReadonlyArray<MsSelectOption>>([]);
 
     newIncomeCategoryChange = output<string>();
     newExpenseCategoryChange = output<string>();
@@ -89,6 +89,7 @@ export class CategoriesTabComponent implements OnDestroy {
     addIncomeCategory = output<void>();
     addExpenseCategory = output<void>();
     addTagGroup = output<void>();
+    updateCategory = output<CategoryEdit>();
     deleteCategory = output<string>();
     deleteTag = output<string>();
     assignCategoryToTag = output<{ tagId: string; categoryId: string }>();
@@ -99,7 +100,6 @@ export class CategoriesTabComponent implements OnDestroy {
     readonly subtabs: ReadonlyArray<SectionTabOption<CategorySubtab>> = [
         { id: 'items', label: 'Категории', icon: 'category' },
         { id: 'order', label: 'Порядок', icon: 'swap_vert' },
-        { id: 'budgets', label: 'Бюджеты', icon: 'savings' },
     ];
     readonly activeSubtab = signal<CategorySubtab>('items');
     readonly isCategoryDialogOpen = signal(false);
@@ -107,21 +107,29 @@ export class CategoriesTabComponent implements OnDestroy {
     readonly categoryAttempted = signal(false);
     readonly tagAttempted = signal(false);
     readonly recentlyMovedCategory = signal<RecentlyMovedCategory | null>(null);
+    readonly editingCategory = signal<CategoryEdit | null>(null);
+    readonly pendingDeletion = signal<CategoryEdit | null>(null);
     readonly categoryDialogType = signal<CategoryType>('income');
     readonly categoryDialogTitle = computed(() =>
-        this.categoryDialogType() === 'income'
-            ? 'Новая категория доходов'
-            : 'Новая категория расходов',
+        this.editingCategory()
+            ? 'Изменить категорию'
+            : this.categoryDialogType() === 'income'
+              ? 'Новая категория доходов'
+              : 'Новая категория расходов',
     );
-    readonly categoryDialogName = computed(() =>
-        this.categoryDialogType() === 'income'
-            ? this.newIncomeCategory()
-            : this.newExpenseCategory(),
+    readonly categoryDialogName = computed(
+        () =>
+            this.editingCategory()?.name ??
+            (this.categoryDialogType() === 'income'
+                ? this.newIncomeCategory()
+                : this.newExpenseCategory()),
     );
-    readonly categoryDialogColor = computed(() =>
-        this.categoryDialogType() === 'income'
-            ? this.newIncomeCategoryColor()
-            : this.newExpenseCategoryColor(),
+    readonly categoryDialogColor = computed(
+        () =>
+            this.editingCategory()?.color ??
+            (this.categoryDialogType() === 'income'
+                ? this.newIncomeCategoryColor()
+                : this.newExpenseCategoryColor()),
     );
 
     readonly tagDialogName = computed(() => this.newTagGroup());
@@ -140,7 +148,7 @@ export class CategoriesTabComponent implements OnDestroy {
 
     constructor() {
         effect(() => {
-            if (this.categoryCreateRevision()) this.closeCategoryDialog();
+            if (this.categorySaveRevision()) this.closeCategoryDialog();
         });
         effect(() => {
             if (this.tagCreateRevision()) this.closeTagDialog();
@@ -156,7 +164,10 @@ export class CategoriesTabComponent implements OnDestroy {
         this.activeSubtab.set(tab);
     }
 
-    openCategoryDialog(type: CategoryType): void {
+    openCategoryDialog(type: CategoryType, category?: CategoryEdit): void {
+        this.editingCategory.set(
+            category ? { id: category.id, name: category.name, color: category.color } : null,
+        );
         this.categoryAttempted.set(false);
         this.categoryDialogType.set(type);
         this.isCategoryDialogOpen.set(true);
@@ -164,6 +175,18 @@ export class CategoriesTabComponent implements OnDestroy {
 
     closeCategoryDialog(): void {
         this.isCategoryDialogOpen.set(false);
+        this.pendingDeletion.set(null);
+    }
+
+    askDelete(category: CategoryEdit): void {
+        this.categoryAttempted.set(false);
+        this.pendingDeletion.set(category);
+    }
+
+    confirmDelete(id: string): void {
+        if (this.saving() || this.pendingDeletion()?.id !== id) return;
+        this.categoryAttempted.set(true);
+        this.deleteCategory.emit(id);
     }
 
     openTagDialog(): void {
@@ -176,7 +199,10 @@ export class CategoriesTabComponent implements OnDestroy {
     }
 
     setCategoryDialogName(value: string): void {
-        if (this.categoryDialogType() === 'income') {
+        const draft = this.editingCategory();
+        if (draft) {
+            this.editingCategory.set({ ...draft, name: value });
+        } else if (this.categoryDialogType() === 'income') {
             this.newIncomeCategoryChange.emit(value);
         } else {
             this.newExpenseCategoryChange.emit(value);
@@ -184,7 +210,10 @@ export class CategoriesTabComponent implements OnDestroy {
     }
 
     setCategoryDialogColor(value: string): void {
-        if (this.categoryDialogType() === 'income') {
+        const draft = this.editingCategory();
+        if (draft) {
+            this.editingCategory.set({ ...draft, color: value });
+        } else if (this.categoryDialogType() === 'income') {
             this.newIncomeCategoryColorChange.emit(value);
         } else {
             this.newExpenseCategoryColorChange.emit(value);
@@ -205,7 +234,10 @@ export class CategoriesTabComponent implements OnDestroy {
         }
 
         this.categoryAttempted.set(true);
-        if (this.categoryDialogType() === 'income') {
+        const draft = this.editingCategory();
+        if (draft) {
+            this.updateCategory.emit({ ...draft, name: draft.name.trim() });
+        } else if (this.categoryDialogType() === 'income') {
             this.addIncomeCategory.emit();
         } else {
             this.addExpenseCategory.emit();

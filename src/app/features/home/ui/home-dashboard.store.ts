@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
     Observable,
@@ -60,6 +60,7 @@ import {
     AnalyticsSeriesPoint,
     AnalyticsStackedPoint,
     CategoryBreakdownItem,
+    CategoryEdit,
     HomeSummaryCard,
     HomeTabId,
     TagGroupItem,
@@ -290,7 +291,6 @@ export class HomeDashboardStore {
     readonly activeTab = signal<HomeTabId>('overview');
     private analyticsView: AnalyticsViewId = 'monthly';
     readonly selectedMonth = signal(startOfMonth(new Date()));
-    private readonly analyticsDailyExpenseMonth = linkedSignal(() => this.selectedMonth());
     readonly selectedAccountId = signal('all');
     readonly accountsSelectedAccountId = signal('all');
     readonly analyticsSelectedAccountId = signal('all');
@@ -307,8 +307,8 @@ export class HomeDashboardStore {
     readonly primaryAccountError = signal('');
     readonly accountEditError = signal('');
     readonly accountEditRevision = signal(0);
-    readonly categoryCreateError = signal('');
-    readonly categoryCreateRevision = signal(0);
+    readonly categorySaveError = signal('');
+    readonly categorySaveRevision = signal(0);
     readonly tagCreateError = signal('');
     readonly tagCreateRevision = signal(0);
     readonly transferRateError = signal('');
@@ -806,7 +806,7 @@ export class HomeDashboardStore {
         this.incomeVsExpense().map((item) => ({ label: item.label, value: item.expense })),
     );
     readonly analyticsDailyExpenses = computed(() => {
-        const month = this.analyticsDailyExpenseMonth();
+        const month = this.selectedMonth();
         return buildAnalyticsDailyExpenses(month, this.transactionsForMonth(month), (transaction) =>
             this.convertAnalyticsTransactionAmount(transaction),
         );
@@ -1003,9 +1003,9 @@ export class HomeDashboardStore {
             case 'accounts':
                 return 'Баланс выбранного месяца, счета и переводы между ними.';
             case 'analytics':
-                return 'Экспорт операций и графики по доходам, расходам и годовому движению.';
+                return 'План расходов, графики доходов и расходов и экспорт операций.';
             case 'categories':
-                return 'Бюджеты и управление категориями доходов, расходов и тегами аналитики.';
+                return 'Категории доходов и расходов, их порядок и теги аналитики.';
             case 'settings':
                 return 'Основная валюта, стартовые значения и параметры рабочего кабинета.';
             default:
@@ -1124,14 +1124,6 @@ export class HomeDashboardStore {
     setAnalyticsView(view: AnalyticsViewId): void {
         this.analyticsView = view;
         this.loadYearBalancesForView();
-    }
-
-    setAnalyticsDailyExpenseMonth(monthIndex: number): void {
-        if (Number.isInteger(monthIndex) && monthIndex >= 0 && monthIndex < 12) {
-            this.analyticsDailyExpenseMonth.set(
-                new Date(this.selectedMonth().getFullYear(), monthIndex, 1),
-            );
-        }
     }
 
     setSearchQuery(value: string): void {
@@ -1807,6 +1799,39 @@ export class HomeDashboardStore {
             });
     }
 
+    deleteArchivedAccount(accountId: string): void {
+        const archive = this.accountArchive();
+        if (archive?.status !== 'ready' || this.isSaving()) return;
+        const account = archive.accounts.find((item) => item.id === accountId);
+        if (!account || this.accountsById().has(accountId)) return;
+
+        const message = 'Не удалось удалить счёт. Обновите архив и попробуйте ещё раз.';
+        this.accountArchive.set({ status: 'ready', accounts: archive.accounts });
+        this.runMutation(
+            this.homeApi.deleteArchivedAccount(accountId),
+            message,
+            () => {
+                this.accountArchive.set({
+                    status: 'ready',
+                    accounts: archive.accounts.filter((item) => item.id !== accountId),
+                    deletedName: account.name,
+                });
+                const keep = (items: TransactionResponse[]) =>
+                    items.filter((item) => item.account.id !== accountId);
+                this.transactionResponses.update(keep);
+                this.yearTransactionResponses.update(keep);
+                this.priorDebtTransactionResponses.update(keep);
+                this.refreshAccountData();
+            },
+            (error) => this.accountArchive.set({
+                status: 'ready',
+                accounts: archive.accounts,
+                deleteError: toFriendlyApiError(error, message),
+            }),
+            { reportGlobally: false },
+        );
+    }
+
     restoreAccount(accountId: string): void {
         const archive = this.accountArchive();
         if (archive?.status !== 'ready' || this.isSaving()) return;
@@ -1890,14 +1915,51 @@ export class HomeDashboardStore {
         this.createCategory(this.newExpenseCategory(), 'Debit', this.newExpenseCategoryColor());
     }
 
-    deleteCategory(categoryId: string): void {
-        const category = this.categoryResponses().find((item) => item.id === categoryId);
-
-        if (!category || category.isSystem || this.isSaving()) {
+    updateCategory(edit: CategoryEdit): void {
+        const category = this.categoryResponses().find((item) => item.id === edit.id);
+        const name = edit.name.trim();
+        const color = resolveHexColor(edit.color);
+        if (
+            !category ||
+            category.isSystem ||
+            isDebtCategoryName(category.name) ||
+            !name ||
+            !color ||
+            this.isSaving()
+        ) return;
+        if (isDebtCategoryName(name)) {
+            this.categorySaveError.set('Это название зарезервировано для долгов.');
             return;
         }
 
-        this.runMutation(
+        const changes = { name, color, type: category.type };
+        this.saveCategory(
+            this.homeApi.updateCategory(category.id, changes),
+            'Не удалось изменить категорию.',
+            () => {
+                const updated = { ...category, ...changes };
+                this.categoryResponses.update((items) =>
+                    items.map((item) => (item.id === updated.id ? updated : item)),
+                );
+                const sync = (items: TransactionResponse[]) =>
+                    items.map((item) =>
+                        item.category.id === updated.id ? { ...item, category: updated } : item,
+                    );
+                this.transactionResponses.update(sync);
+                this.yearTransactionResponses.update(sync);
+                this.refreshLoadedTagDetails();
+            },
+        );
+    }
+
+    deleteCategory(categoryId: string): void {
+        const category = this.categoryResponses().find((item) => item.id === categoryId);
+
+        if (!category || category.isSystem || isDebtCategoryName(category.name) || this.isSaving()) {
+            return;
+        }
+
+        this.saveCategory(
             this.homeApi.deleteCategory(categoryId),
             'Не удалось удалить категорию.',
             () => {
@@ -2271,27 +2333,31 @@ export class HomeDashboardStore {
             return;
         }
 
-        const message = 'Не удалось создать категорию.';
-        this.categoryCreateError.set('');
-        this.runMutation(
-            this.homeApi.createCategory({
-                name,
-                type,
-                color,
-            }),
-            message,
+        this.saveCategory(
+            this.homeApi.createCategory({ name, type, color }),
+            'Не удалось создать категорию.',
             () => {
                 if (type === 'Credit') {
                     this.newIncomeCategory.set('');
                 } else {
                     this.newExpenseCategory.set('');
                 }
-
-                this.categoryCreateRevision.update((revision) => revision + 1);
                 this.reloadCategories();
             },
+        );
+    }
+
+    private saveCategory(request: Observable<string>, message: string, onSuccess: () => void): void {
+        this.categorySaveError.set('');
+        this.runMutation(
+            request,
+            message,
+            () => {
+                onSuccess();
+                this.categorySaveRevision.update((revision) => revision + 1);
+            },
             (error) =>
-                this.categoryCreateError.set(
+                this.categorySaveError.set(
                     getApiFieldError(error, 'name') || toFriendlyApiError(error, message),
                 ),
             { reportGlobally: false },

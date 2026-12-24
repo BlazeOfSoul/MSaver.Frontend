@@ -78,10 +78,11 @@ function transactions(isArchived: boolean): TransactionResponse[] {
 
 function setup(isArchived: boolean) {
     let archived = isArchived;
+    let deleted = false;
     const api = {
         getAccounts: vi.fn(({ isArchived }: { isArchived?: boolean }) =>
             isArchived
-                ? of(page(archived ? [{ ...thailand, isArchived: true }] : []))
+                ? of(page(archived && !deleted ? [{ ...thailand, isArchived: true }] : []))
                 : of(page(archived ? [main] : [main, thailand])),
         ),
         getCurrentUser: vi.fn(() =>
@@ -90,7 +91,11 @@ function setup(isArchived: boolean) {
         getCategories: vi.fn(() => of(page([food, refund]))),
         getCategoryOrder: vi.fn(() => of({ categoryIds: [] })),
         getTransactions: vi.fn((_query: Parameters<HomeApiService['getTransactions']>[0]) =>
-            of(page(transactions(archived))),
+            of(
+                page(
+                    transactions(archived).filter((t) => !deleted || t.account.id !== thailand.id),
+                ),
+            ),
         ),
         getMonthBalance: vi.fn((id: string, year: number, month: number) => {
             const account = id === main.id ? main : thailand;
@@ -115,6 +120,10 @@ function setup(isArchived: boolean) {
                 toCurrencyCode,
             }),
         ),
+        deleteArchivedAccount: vi.fn((id: string) => {
+            deleted = true;
+            return of(id);
+        }),
         deleteAccount: vi.fn((id: string) => {
             archived = true;
             return of(id);
@@ -140,6 +149,27 @@ function setup(isArchived: boolean) {
 describe('Archived account history', () => {
     beforeEach(() => {
         localStorage.removeItem('msaver:application-currency');
+    });
+
+    it('removes only archived data after confirmation succeeds and supports retry', () => {
+        const { api, dashboard } = setup(true);
+        dashboard.loadDashboard();
+        dashboard.loadAccountArchive();
+        dashboard.deleteArchivedAccount(main.id);
+        expect(api.deleteArchivedAccount).not.toHaveBeenCalled();
+        api.deleteArchivedAccount.mockReturnValueOnce(throwError(() => new Error('offline')));
+        dashboard.deleteArchivedAccount(thailand.id);
+        expect(dashboard.accountArchive()).toMatchObject({ deleteError: expect.any(String) });
+        expect(dashboard.transactions()).toHaveLength(4);
+        dashboard.deleteArchivedAccount(thailand.id);
+        dashboard.deleteArchivedAccount(thailand.id);
+        expect(api.deleteArchivedAccount).toHaveBeenCalledTimes(2);
+        expect(dashboard.accountArchive()).toMatchObject({
+            accounts: [],
+            deletedName: thailand.name,
+        });
+        expect(dashboard.transactions()).toHaveLength(2);
+        expect(dashboard.categoryMonthTable().expenseRows[0].cells[11].value).toBe(2);
     });
 
     it('recalculates the saved operations after the journal loads and preserves their original amounts', () => {

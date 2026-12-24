@@ -40,13 +40,10 @@ describe('CategoryGroupPanelComponent', () => {
         fixture.componentRef.setInput('saving', false);
     });
 
-    it('renders category chips and hides delete actions for system categories', () => {
+    it('renders category chips and hides edit actions for system categories', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-        expect(host.querySelector('.ui-category-remove')).toBeNull();
-        host.querySelector<HTMLButtonElement>('.ui-category-edit')!.click();
-        fixture.detectChanges();
         const rail = host.querySelector<HTMLElement>('.category-rail');
         const chips = Array.from(host.querySelectorAll<HTMLElement>('.category-chip'));
         const salaryChip = chips.find((chip) => chip.textContent?.includes('Salary'));
@@ -60,26 +57,35 @@ describe('CategoryGroupPanelComponent', () => {
         expect(host.textContent).not.toContain('0.00 Br');
     });
 
-    it('emits add and delete events', () => {
+    it('opens the selected category for editing directly from its row', () => {
         const addSpy = vi.fn();
-        const deleteSpy = vi.fn();
+        const editSpy = vi.fn();
         component.add.subscribe(addSpy);
-        component.deleteCategory.subscribe(deleteSpy);
+        component.editCategory.subscribe(editSpy);
 
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
 
-        expect(host.querySelector('.ui-category-remove')).toBeNull();
-        host.querySelector<HTMLButtonElement>('.ui-category-edit')!.click();
-        fixture.detectChanges();
         host.querySelector<HTMLButtonElement>(
             '[data-testid="open-income-category-dialog"]',
         )?.click();
-        host.querySelector<HTMLButtonElement>('.category-chip__action')?.click();
+        host.querySelector<HTMLButtonElement>(
+            '[aria-label="Действия с категорией «Salary»"]',
+        )!.click();
 
+        fixture.detectChanges();
+        const trigger = host.querySelector<HTMLButtonElement>('.row-actions-trigger')!;
+        expect(trigger.getAttribute('aria-expanded')).toBe('true');
+        trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        fixture.detectChanges();
+        expect(host.querySelector('.row-actions-popover')).toBeNull();
+        expect(document.activeElement).toBe(trigger);
+        trigger.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.row-actions-popover button')!.click();
         expect(addSpy).toHaveBeenCalledOnce();
-        expect(deleteSpy).toHaveBeenCalledWith('salary-id');
+        expect(editSpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'salary-id' }));
     });
 
     it('pages a long list and returns to the first result when the search changes', () => {
@@ -95,15 +101,15 @@ describe('CategoryGroupPanelComponent', () => {
             );
         expect(names()).toEqual(['Group 0', 'Group 1', 'Group 2', 'Group 3', 'Group 4']);
         expect(host.textContent).not.toContain('Развернуть');
-        expect(host.querySelector<HTMLButtonElement>('[data-ui-category-prev]')?.disabled).toBe(
-            true,
+        expect(host.querySelector('[data-ui-category-prev]')?.getAttribute('aria-disabled')).toBe(
+            'true',
         );
         expect(host.querySelector('.ui-cat-pages [aria-live]')?.textContent).toContain('1–5 из 8');
-        host.querySelector<HTMLButtonElement>('[data-ui-category-next]')!.click();
+        host.querySelector<HTMLElement>('[data-ui-category-next]')!.click();
         fixture.detectChanges();
         expect(names()).toEqual(['Group 5', 'Group 6', 'Group 7']);
-        expect(host.querySelector<HTMLButtonElement>('[data-ui-category-next]')?.disabled).toBe(
-            true,
+        expect(host.querySelector('[data-ui-category-next]')?.getAttribute('aria-disabled')).toBe(
+            'true',
         );
         fixture.componentRef.setInput('filterText', 'Group 1');
         fixture.componentRef.setInput('categories', [items[1]]);
@@ -112,22 +118,22 @@ describe('CategoryGroupPanelComponent', () => {
         expect(host.querySelector('.ui-cat-pages')).toBeNull();
     });
 
-    it('retains the page in edit mode and moves back when its last category is removed', () => {
+    it('edits the category on the current page and moves back when its last category is removed', () => {
         const items = Array.from({ length: 6 }, (_, index) =>
             category({ id: String(index), name: 'Group ' + index }),
         );
         fixture.componentRef.setInput('categories', items);
         fixture.detectChanges();
         const host = fixture.nativeElement as HTMLElement;
-        host.querySelector<HTMLButtonElement>('[data-ui-category-next]')!.click();
-        fixture.detectChanges();
-        host.querySelector<HTMLButtonElement>('.ui-category-edit')!.click();
+        host.querySelector<HTMLElement>('[data-ui-category-next]')!.click();
         fixture.detectChanges();
         expect(host.querySelector('.category-chip__name')?.textContent).toContain('Group 5');
-        const remove = vi.fn();
-        component.deleteCategory.subscribe(remove);
-        host.querySelector<HTMLButtonElement>('.ui-category-remove')!.click();
-        expect(remove).toHaveBeenCalledWith('5');
+        const edit = vi.fn();
+        component.editCategory.subscribe(edit);
+        host.querySelector<HTMLButtonElement>('.row-actions-trigger')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.row-actions-popover button')!.click();
+        expect(edit).toHaveBeenCalledWith(items[5]);
 
         fixture.componentRef.setInput('categories', items.slice(0, 5));
         fixture.detectChanges();
@@ -135,8 +141,8 @@ describe('CategoryGroupPanelComponent', () => {
         expect(host.querySelector('.ui-cat-pages')).toBeNull();
         fixture.componentRef.setInput('categories', items);
         fixture.detectChanges();
-        expect(host.querySelector<HTMLButtonElement>('[data-ui-category-prev]')?.disabled).toBe(
-            true,
+        expect(host.querySelector('[data-ui-category-prev]')?.getAttribute('aria-disabled')).toBe(
+            'true',
         );
     });
 
@@ -147,8 +153,8 @@ describe('CategoryGroupPanelComponent', () => {
         fixture.componentRef.setInput('categories', items);
         fixture.detectChanges();
         const host = fixture.nativeElement as HTMLElement;
-        expect(host.querySelector('.ui-category-edit')).toBeNull();
-        const next = host.querySelector<HTMLButtonElement>('[data-ui-category-next]')!;
+        expect(host.querySelector('.row-actions-trigger')).toBeNull();
+        const next = host.querySelector<HTMLElement>('[data-ui-category-next]')!;
         next.click();
         fixture.detectChanges();
         next.click();
@@ -174,7 +180,7 @@ describe('CategoryGroupPanelComponent', () => {
         expect(moveButtons).toHaveLength(0);
     });
 
-    it('hides delete actions for debt categories even when they are not marked as system', () => {
+    it('hides edit actions for debt categories even when they are not marked as system', () => {
         fixture.componentRef.setInput('categories', [
             category({ id: 'salary-id', name: 'Salary', isSystem: false }),
             category({
@@ -188,8 +194,6 @@ describe('CategoryGroupPanelComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-        host.querySelector<HTMLButtonElement>('.ui-category-edit')!.click();
-        fixture.detectChanges();
         const chips = Array.from(host.querySelectorAll<HTMLElement>('.category-chip'));
         const salaryChip = chips.find((chip) => chip.textContent?.includes('Salary'));
         const debtChip = chips.find((chip) => chip.textContent?.includes('Дано в долг'));

@@ -78,7 +78,3 @@
 .accounts-summary__value--negative {
     color: var(--color-ms-danger);
 }
-
-.accounts-summary ms-button {
-    flex: none;
-}

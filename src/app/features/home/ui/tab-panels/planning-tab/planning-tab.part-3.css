@@ -50,7 +50,6 @@
 }
 
 @media (max-width: 960px) {
-    .planning-form--budget,
     .planning-form--recurring {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -61,9 +60,7 @@
         padding: 0.85rem;
     }
 
-    .planning-card__header--split,
-    .budget-row__top,
-    .budget-row__footer {
+    .planning-card__header--split {
         align-items: stretch;
         flex-direction: column;
     }
@@ -72,7 +69,6 @@
         width: 100%;
     }
 
-    .planning-form--budget,
     .planning-form--recurring {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -90,9 +86,5 @@
     .planning-confirm-dialog__actions {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .budget-row__value {
-        text-align: left;
     }
 }

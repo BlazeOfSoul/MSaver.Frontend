@@ -30,7 +30,9 @@
 
         <div class="category-dialog__body">
             <div class="category-dialog__field">
+                <label class="sr-only" for="name-color-dialog-name">Название</label>
                 <ms-input
+                    [id]="'name-color-dialog-name'"
                     [ngModel]="name()"
                     (ngModelChange)="nameChange.emit($event)"
                     [placeholder]="placeholder()"

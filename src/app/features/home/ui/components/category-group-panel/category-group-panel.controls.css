@@ -32,38 +32,6 @@
 .ui-cat-pages > span {
     margin-right: auto;
 }
-.ui-cat-pages button {
-    display: inline-flex;
+.ui-category-list .panel__header {
     align-items: center;
-    justify-content: center;
-    gap: 0.15rem;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0 0.4rem;
-    border: 0;
-    border-radius: 0.6rem;
-    color: var(--color-ms-light-dark);
-    background: transparent;
-    font: inherit;
-    font-size: 0.84rem;
-    font-weight: 620;
-    cursor: pointer;
-}
-.ui-cat-pages .material-symbols-outlined {
-    font-size: 1.12rem;
-}
-.ui-cat-pages button:not(:disabled):hover {
-    color: var(--color-ms-light);
-    background: color-mix(in srgb, currentColor 7%, transparent);
-}
-.ui-cat-pages button:focus-visible {
-    outline: 2px solid currentColor;
-}
-.ui-cat-pages button:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-.ui-cat-foot .ui-category-edit {
-    font-size: 0.81rem;
-    font-weight: 570;
 }

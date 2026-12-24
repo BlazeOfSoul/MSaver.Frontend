@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
+import { Button } from '../../../../../shared/ui/button/button';
+import { DeleteConfirmationComponent } from '../../components/delete-confirmation/delete-confirmation.component';
 import { FormControl } from '@angular/forms';
 import { SectionTabsComponent } from '../../../../../shared/ui/section-tabs/section-tabs';
 import { MsSelectOption, SelectComponent } from '../../../../../shared/ui/select/select';
@@ -21,6 +23,8 @@ type AccountSubtab = 'active' | 'archive';
     selector: 'ms-accounts-tab',
     standalone: true,
     imports: [
+        Button,
+        DeleteConfirmationComponent,
         SectionTabsComponent,
         AccountListPanelComponent,
         AccountTransferPanelComponent,
@@ -45,6 +49,26 @@ export class AccountsTabComponent {
     readonly activeSubtab = signal<AccountSubtab>('active');
     readonly loadArchive = output<void>();
     readonly restoreAccount = output<string>();
+    readonly deleteArchivedAccount = output<string>();
+    readonly deleteId = signal<string | null>(null);
+    readonly deleteAttempted = signal(false);
+    readonly pendingDeletion = computed(() => {
+        const archive = this.archive();
+        return archive?.status === 'ready'
+            ? archive.accounts.find((account) => account.id === this.deleteId())
+            : undefined;
+    });
+
+    askDelete(id: string): void {
+        this.deleteAttempted.set(false);
+        this.deleteId.set(id);
+    }
+
+    confirmDelete(id: string): void {
+        if (this.saving() || this.pendingDeletion()?.id !== id) return;
+        this.deleteAttempted.set(true);
+        this.deleteArchivedAccount.emit(id);
+    }
 
     monthLabel = input('');
     monthActivity = input<ReadonlyMap<string, AccountMonthActivity> | null>(null);

@@ -51,6 +51,11 @@ are released separately.
 If a push does not create a workflow run, `Deploy Frontend` can also be started
 manually from GitHub Actions. Verification and deployment only run for `master`.
 
+## Release 0.7.0
+
+О плане расходов, редактировании категорий и удалении счетов из архива читайте в
+[заметках о выпуске](docs/release-0.7.0.md).
+
 ## Release 0.6.1
 
 О новогоднем оформлении MSaver читайте в [заметках о выпуске](docs/release-0.6.1.md).

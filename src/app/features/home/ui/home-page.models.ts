@@ -70,6 +70,8 @@ export type AccountArchiveState =
           >;
           restoredName?: string;
           restoreError?: string;
+          deletedName?: string;
+          deleteError?: string;
       };
 
 export interface TransferRateDraft {
@@ -169,6 +171,12 @@ export interface AnalyticsCategoryMonthTable {
     incomeSummary?: AnalyticsCategoryMonthSummary;
     expenseSummary?: AnalyticsCategoryMonthSummary;
     debtSummary?: AnalyticsCategoryMonthSummary;
+}
+
+export interface CategoryEdit {
+    id: string;
+    name: string;
+    color: string;
 }
 
 export interface CategoryBreakdownItem {

@@ -109,9 +109,6 @@
     white-space: nowrap;
 }
 
-.category-chip__action .material-symbols-outlined {
-    font-size: 1rem;
-}
 
 .categories-empty {
     padding: 0.9rem 1rem;

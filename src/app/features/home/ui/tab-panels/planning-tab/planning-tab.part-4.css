@@ -86,33 +86,3 @@
     color: var(--color-ms-light-dark);
     font-size: 0.72rem;
 }
-
-.budget-row--over {
-    border-color: color-mix(in oklab, var(--color-ms-danger), transparent 38%);
-    background:
-        linear-gradient(90deg, var(--color-ms-danger-surface), transparent 72%),
-        var(--color-ms-white-alpha-025);
-    box-shadow: inset 3px 0 0 var(--color-ms-danger);
-}
-
-.budget-row--over .budget-row__value strong {
-    color: var(--color-ms-danger-soft);
-}
-
-.budget-row__remaining {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-}
-
-.budget-row__remaining--negative {
-    padding: 0.32rem 0.48rem;
-    border: 1px solid color-mix(in oklab, var(--color-ms-danger), transparent 62%);
-    border-radius: 999px;
-    background: var(--color-ms-danger-surface);
-    font-weight: 750;
-}
-
-.budget-row__warning {
-    font-size: 1rem;
-}

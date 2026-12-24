@@ -7,7 +7,7 @@ import { Button } from '../../../../../shared/ui/button/button';
 import { MsSelectOption, SelectComponent } from '../../../../../shared/ui/select/select';
 import { AnalyticsMetricCard } from '../../home-page.models';
 
-export type AnalyticsViewId = 'monthly' | 'yearly' | 'tables';
+export type AnalyticsViewId = 'monthly' | 'plan' | 'yearly' | 'tables';
 
 export type AnalyticsViewOption = SectionTabOption<AnalyticsViewId>;
 

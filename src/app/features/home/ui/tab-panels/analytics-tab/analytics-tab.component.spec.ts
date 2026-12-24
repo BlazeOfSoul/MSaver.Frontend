@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { HomeApiService } from '../../../data-access/home-api.service';
 import { By } from '@angular/platform-browser';
 import { MS_CATEGORY_COLORS } from '../../../../../shared/theme/theme-colors';
 import { ChartCardComponent } from '../../components/chart-card/chart-card.component';
@@ -11,6 +13,9 @@ describe('AnalyticsTabComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [AnalyticsTabComponent],
+            providers: [
+                { provide: HomeApiService, useValue: { getBudgets: () => of({ items: [] }) } },
+            ],
         }).compileComponents();
 
         fixture = TestBed.createComponent(AnalyticsTabComponent);
@@ -42,7 +47,7 @@ describe('AnalyticsTabComponent', () => {
         const host = fixture.nativeElement as HTMLElement;
         const active = () =>
             host.querySelector<HTMLButtonElement>('.analytics-view-tabs [aria-selected="true"]')!;
-        for (const id of ['monthly', 'yearly', 'tables']) {
+        for (const id of ['monthly', 'plan', 'yearly', 'tables']) {
             const tab = active();
             const panel = host.querySelector<HTMLElement>('[role="tabpanel"]')!;
             expect(tab.id).toBe('analytics-tab-' + id);
@@ -57,13 +62,14 @@ describe('AnalyticsTabComponent', () => {
     it('uses concise singular labels for month and year view tabs', () => {
         expect(component.analyticsViews.map((view) => view.label)).toEqual([
             'Месяц',
+            'План',
             'Год',
             'Таблицы',
         ]);
         expect(component.analyticsViews.map((view) => view.id)).not.toContain('tags');
     });
 
-    it('expands one day chart, selects a day from the chart and changes the drilldown month', () => {
+    it('shows the selected month by day before tags, with day details only in the monthly view', () => {
         const unconverted = new Map<string, number>();
         fixture.componentRef.setInput('dailyExpenses', {
             month: new Date(2026, 6, 1),
@@ -83,21 +89,17 @@ describe('AnalyticsTabComponent', () => {
             datasets: [{ label: 'Еда', color: '#23c78b', data: [0, 12] }],
         });
         fixture.componentRef.setInput('currencyCode', 'BYN');
-        component.setActiveView('yearly');
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-        const toggle = host.querySelector<HTMLElement>('ms-button[aria-expanded]')!;
-        expect(toggle.textContent).toContain('Раскрыть по дням');
-        expect(host.querySelector('#daily-expenses')).toBeNull();
-        toggle.click();
-        fixture.detectChanges();
-
         const dailyExpenses = host.querySelector('#daily-expenses')!;
         const chart = fixture.debugElement.query(By.css('#daily-expenses ms-chart-card'))
             .componentInstance as ChartCardComponent;
         expect(dailyExpenses.querySelectorAll('canvas')).toHaveLength(1);
-        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        expect(dailyExpenses.nextElementSibling?.classList.contains('tag-chart-section')).toBe(
+            true,
+        );
+        expect(dailyExpenses.querySelectorAll('ms-select')).toHaveLength(1);
         expect(dailyExpenses.textContent).toContain('Итого за месяц');
         expect(dailyExpenses.textContent).not.toContain('Итого за день');
 
@@ -108,18 +110,13 @@ describe('AnalyticsTabComponent', () => {
         expect(breakdown.textContent).toContain('12,00 Br');
         expect(breakdown.textContent).toContain('Еда');
 
-        const receivedMonths: number[] = [];
-        component.dailyExpenseMonthChange.subscribe((month) => receivedMonths.push(month));
-        const monthSelect = dailyExpenses.querySelector<HTMLElement>(
-            'ms-select [role="combobox"]',
-        )!;
-        monthSelect.click();
+        fixture.componentRef.setInput('dailyExpenses', {
+            ...component.dailyExpenses(),
+            month: new Date(2026, 7, 1),
+        });
         fixture.detectChanges();
-        dailyExpenses.querySelector<HTMLElement>('[role="option"]')!.click();
-        fixture.detectChanges();
-
-        expect(receivedMonths).toEqual([0]);
-        toggle.click();
+        expect(breakdown.textContent).not.toContain('Итого за день');
+        component.setActiveView('yearly');
         fixture.detectChanges();
         expect(host.querySelector('#daily-expenses')).toBeNull();
     });

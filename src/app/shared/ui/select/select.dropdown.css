@@ -72,7 +72,7 @@
 
 .ms-select__option-copy {
     display: grid;
-    gap: 0.12rem;
+    gap: var(--option-description-gap, 0.12rem);
     min-width: 0;
     max-width: 100%;
 }

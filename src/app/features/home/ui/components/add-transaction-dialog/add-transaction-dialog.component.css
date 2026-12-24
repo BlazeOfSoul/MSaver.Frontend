@@ -62,6 +62,7 @@
 }
 
 .dialog__account-section {
+    --option-description-gap: 0.38rem;
     padding-bottom: 0.2rem;
 }
 

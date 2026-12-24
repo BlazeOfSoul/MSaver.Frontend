@@ -10,19 +10,12 @@
             </strong>
         </div>
 
-        <ms-button
-            class="section-add-button"
-            appearance="icon"
-            variant="primary"
-            size="lg"
-            data-testid="open-account-dialog"
+        <ms-section-add-button
+            label="Добавить счёт"
+            testId="open-account-dialog"
             [disabled]="saving()"
-            (onClick)="openAccountDialog()"
-            aria-label="Добавить счёт"
-            title="Добавить счёт"
-        >
-            <span class="material-symbols-outlined" aria-hidden="true">add</span>
-        </ms-button>
+            (add)="openAccountDialog()"
+        />
     </div>
 
     <div class="accounts-toolbar">
@@ -39,17 +32,18 @@
             placeholder="Поиск по названию или валюте"
         ></ms-input>
 
-        <button
-            type="button"
-            class="account-order"
+        <ms-button
+            appearance="ghost"
+            variant="neutral"
+            size="sm"
             data-testid="open-account-order"
             [disabled]="saving() || !allAccounts().length"
-            (click)="isOrderDialogOpen.set(true)"
+            (onClick)="isOrderDialogOpen.set(true)"
             aria-label="Порядок счетов"
             title="Порядок счетов"
         >
             <span class="material-symbols-outlined" aria-hidden="true">sort</span>Порядок
-        </button>
+        </ms-button>
     </div>
 
     @if (accounts().length) {
@@ -89,64 +83,30 @@
                             >{{ account.monthChangeLabel }}
                         </span>
                     </div>
-                    <div
+                    <ms-row-actions
                         class="account-menu-group"
-                        #group
-                        (focusout)="closeMenuOnBlur($event, group)"
-                        (keydown.escape)="closeMenu(trigger); $event.stopPropagation()"
+                        triggerTestId="account-actions"
+                        [menuId]="'account-actions-' + account.id"
+                        [label]="'Действия со счётом «' + account.name + '»'"
+                        [disabled]="saving()"
                     >
                         <button
-                            type="button"
-                            #trigger
-                            data-testid="account-actions"
-                            class="row-actions-trigger"
-                            [attr.aria-label]="'Действия со счётом «' + account.name + '»'"
-                            [attr.aria-expanded]="openActions() === account.id"
-                            [disabled]="saving()"
-                            [attr.aria-controls]="
-                                openActions() === account.id
-                                    ? 'account-actions-' + account.id
-                                    : null
-                            "
-                            (click)="toggleAccountMenu(account, trigger)"
+                            msRowAction="edit"
+                            data-testid="rename-account"
+                            (selected)="openRenameDialog(account)"
                         >
-                            <span class="material-symbols-outlined" aria-hidden="true"
-                                >more_horiz</span
-                            >
+                            Название и цвет
                         </button>
-                        @if (openActions() === account.id) {
-                            <div
-                                class="row-actions-popover"
-                                role="group"
-                                [class.row-actions-popover--above]="placeMenuAbove()"
-                                [attr.aria-label]="'Действия со счётом «' + account.name + '»'"
-                                [id]="'account-actions-' + account.id"
+                        @if (!account.isPrimary) {
+                            <button
+                                msRowAction="archive"
+                                data-testid="delete-account"
+                                (selected)="openDeleteDialog(account)"
                             >
-                                <button
-                                    type="button"
-                                    data-testid="rename-account"
-                                    [disabled]="saving()"
-                                    (click)="closeMenu(trigger); openRenameDialog(account)"
-                                >
-                                    <span class="material-symbols-outlined" aria-hidden="true"
-                                        >edit</span
-                                    >Название и цвет
-                                </button>
-                                @if (!account.isPrimary) {
-                                    <button
-                                        type="button"
-                                        data-testid="delete-account"
-                                        [disabled]="saving()"
-                                        (click)="closeMenu(trigger); openDeleteDialog(account)"
-                                    >
-                                        <span class="material-symbols-outlined" aria-hidden="true"
-                                            >archive</span
-                                        >В архив
-                                    </button>
-                                }
-                            </div>
+                                В архив
+                            </button>
                         }
-                    </div>
+                    </ms-row-actions>
                 </article>
             }
         </div>

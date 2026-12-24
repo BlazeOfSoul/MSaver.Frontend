@@ -3,11 +3,6 @@
 .ui-burger { display: none; }
 .tab-bar ms-button { min-width: 0; }
 .tab-bar .material-symbols-outlined { font-size: 1.21rem; }
-.tab-bar ms-button[aria-selected="true"] {
-    color: var(--section-tab-ink);
-    background: var(--section-tab-active);
-    box-shadow: inset 0 0 0 1px var(--color-ms-border);
-}
 @media (min-width: 901px) {
     :host {
         position: sticky; top: .6rem; z-index: 12;

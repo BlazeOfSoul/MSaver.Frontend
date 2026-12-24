@@ -1,517 +1,340 @@
 <section class="planning-layout">
-    @if (message() && !(view() === 'recurring' && (recurringDialogOpen() || embedded()))) {
+    @if (message() && !recurringDialogOpen() && !embedded()) {
         <p class="planning-notice" role="status">{{ message() }}</p>
     }
 
-    @if (view() === 'budgets') {
-        <article class="panel planning-card ui-budget-panel">
-            <header class="planning-card__header">
-                <div>
-                    <h2>Бюджет на месяц</h2>
+    @if (!embedded()) {
+        <article class="panel planning-card planning-launcher">
+            <div class="planning-launcher__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+            </div>
+            <div class="planning-launcher__copy">
+                <span class="planning-card__eyebrow">Планирование</span>
+                <h2>Плановые операции</h2>
+                @if (recurringLoading()) {
+                    <p>Загружаем расписания…</p>
+                } @else if (nextRecurringTransaction(); as next) {
+                    <p>
+                        {{ activeRecurringTransactions().length }}
+                        {{
+                            activeRecurringTransactions().length === 1
+                                ? 'активная операция'
+                                : 'активных операций'
+                        }}
+                        · Ближайшая: {{ formatOccurrence(next.nextOccurrenceAt) }}
+                        @if (dueRecurringCount()) {
+                            · Требуют подтверждения: {{ dueRecurringCount() }}
+                        }
+                    </p>
+                } @else {
+                    <p>Добавьте регулярный платёж или доход и подтвердите его в нужный день.</p>
+                }
+            </div>
+            <ms-button variant="primary" (onClick)="openRecurringPlanning()">
+                <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+                Открыть
+            </ms-button>
+        </article>
+    }
+
+    <ng-template #recurringEditor let-dialog="dialog">
+        <article
+            class="planning-card"
+            [class.planning-recurring-dialog]="dialog"
+            [class.planning-recurring-embedded]="!dialog"
+            [attr.role]="dialog ? 'dialog' : 'region'"
+            [attr.aria-modal]="dialog && !pendingConfirmation() ? 'true' : null"
+            [attr.aria-hidden]="pendingConfirmation() ? 'true' : null"
+            [attr.inert]="pendingConfirmation() ? '' : null"
+            aria-labelledby="planning-recurring-title"
+        >
+            <header class="planning-card__header planning-recurring-dialog__header">
+                <div class="planning-recurring-dialog__heading">
+                    <h2 id="planning-recurring-title">Расписания</h2>
                 </div>
+                @if (dialog) {
+                    <ms-button
+                        class="planning-recurring-dialog__close"
+                        appearance="icon"
+                        variant="neutral"
+                        size="sm"
+                        aria-label="Закрыть плановые операции"
+                        (onClick)="closeRecurringPlanning()"
+                    >
+                        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                    </ms-button>
+                }
+
+                <ms-button
+                    class="ui-plan-toggle"
+                    size="sm"
+                    appearance="quiet-outline"
+                    aria-controls="ui-recurring-form"
+                    [attr.aria-expanded]="formShown() || !!editingRecurring()"
+                    (onClick)="toggleRecurringForm()"
+                >
+                    <span class="material-symbols-outlined" aria-hidden="true">{{
+                        formShown() || editingRecurring() ? 'expand_less' : 'add'
+                    }}</span>
+                    {{ formShown() || editingRecurring() ? 'Свернуть' : 'Добавить' }}
+                </ms-button>
+
+                <p
+                    class="planning-recurring-dialog__intro ui-plan-note"
+                    [class.ui-plan-hidden]="!formShown() && !editingRecurring()"
+                >
+                    Баланс изменится после подтверждения платежа.
+                </p>
             </header>
 
-            <div class="planning-form planning-form--budget">
+            @if (message()) {
+                <p class="planning-notice" role="status">{{ message() }}</p>
+            }
+
+            <div
+                #recurringForm
+                id="ui-recurring-form"
+                [class.ui-plan-hidden]="!formShown() && !editingRecurring()"
+                class="planning-form planning-form--recurring"
+                tabindex="-1"
+                role="group"
+                [attr.aria-label]="
+                    editingRecurring() ? 'Редактирование расписания' : 'Новое расписание'
+                "
+            >
+                @if (editingRecurring(); as editing) {
+                    <div class="recurring-edit-heading">
+                        <div>
+                            <strong>Редактирование расписания</strong>
+                            <span>{{ editing.description || editing.categoryName }}</span>
+                        </div>
+                        <ms-button
+                            appearance="ghost"
+                            variant="neutral"
+                            size="sm"
+                            [disabled]="saving()"
+                            (onClick)="cancelRecurringEdit()"
+                            >Отмена</ms-button
+                        >
+                    </div>
+                }
                 <ms-select
                     [contained]="true"
                     label="Счёт"
                     [options]="accounts()"
-                    [value]="budgetAccountId()"
+                    [value]="recurringAccountId()"
                     placeholder="Выберите счёт"
                     [searchable]="true"
-                    (valueChange)="setBudgetAccount($event)"
+                    (valueChange)="setRecurringAccount($event)"
+                ></ms-select>
+
+                <ms-select
+                    [contained]="true"
+                    label="Тип"
+                    [options]="[
+                        { value: 'expense', label: 'Расход' },
+                        { value: 'income', label: 'Доход' },
+                    ]"
+                    [value]="recurringKind()"
+                    (valueChange)="setRecurringKind($event)"
                 ></ms-select>
 
                 <ms-select
                     [contained]="true"
                     label="Категория"
-                    [options]="expenseCategoryOptions()"
-                    [value]="budgetCategoryId()"
+                    [options]="recurringCategoryOptions()"
+                    [value]="recurringCategoryId()"
                     placeholder="Выберите категорию"
                     [searchable]="true"
-                    (valueChange)="setBudgetCategory($event)"
+                    (valueChange)="setRecurringCategory($event)"
                 ></ms-select>
 
                 <label class="planning-field">
-                    <span>Лимит</span>
+                    <span>Сумма</span>
                     <ms-input
                         type="text"
                         inputMode="decimal"
                         placeholder="0,00"
-                        [formControl]="budgetAmount"
+                        [formControl]="recurringAmount"
+                    ></ms-input>
+                </label>
+
+                <div class="planning-date-time" role="group" aria-label="Дата и время операции">
+                    <ms-date-time-picker
+                        [value]="recurringDateTime()"
+                        (valueChange)="setRecurringDateTime($event)"
+                        (validityChange)="setRecurringDateTimeValidity($event)"
+                    ></ms-date-time-picker>
+                </div>
+
+                <ms-select
+                    [contained]="true"
+                    label="Повтор"
+                    [options]="[
+                        { value: 'Monthly', label: 'Каждый месяц' },
+                        { value: 'Weekly', label: 'Каждую неделю' },
+                    ]"
+                    [value]="recurringFrequency()"
+                    (valueChange)="setRecurringFrequency($event)"
+                ></ms-select>
+
+                <label class="planning-notification-toggle">
+                    <input
+                        class="planning-notification-toggle__input"
+                        type="checkbox"
+                        [checked]="recurringNotificationsEnabled()"
+                        (change)="recurringNotificationsEnabled.set($any($event.target).checked)"
+                    />
+                    <span class="planning-notification-toggle__track" aria-hidden="true"></span>
+                    <span class="planning-notification-toggle__copy">
+                        <strong>Уведомить в назначенное время</strong>
+                        <small>Push придёт на это устройство</small>
+                    </span>
+                </label>
+
+                <label class="planning-field planning-field--wide">
+                    <span>Описание</span>
+                    <ms-input
+                        placeholder="Например, подписка или зарплата"
+                        [formControl]="recurringDescription"
                     ></ms-input>
                 </label>
 
                 <ms-button
-                    appearance="quiet-outline"
                     variant="primary"
-                    data-ui-budget-save
                     [loading]="saving()"
-                    (onClick)="saveBudget()"
+                    [disabled]="!recurringDateTimeValid()"
+                    [fullWidth]="true"
+                    (onClick)="saveRecurringTransaction()"
                 >
-                    Сохранить лимит
+                    <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+                    {{ editingRecurring() ? 'Сохранить изменения' : 'Добавить расписание' }}
                 </ms-button>
             </div>
 
-            @if (budgetLoading()) {
-                <div class="planning-empty">Загружаем бюджеты…</div>
-            } @else if (budgets().length) {
-                <div class="budget-list" data-ui-budget-list>
-                    @for (budget of budgets(); track budget.accountId + budget.categoryId) {
-                        <article
-                            class="budget-row ui-budget-row"
-                            [class.budget-row--over]="budget.remainingAmount < 0"
-                        >
-                            <div class="budget-row__top">
-                                <div class="budget-row__title">
-                                    <span
-                                        class="budget-row__dot"
-                                        [style.background]="budget.categoryColor"
-                                    ></span>
-                                    <div>
-                                        <strong>{{ budget.categoryName }}</strong>
-                                        <span>{{ budget.accountName }}</span>
-                                    </div>
-                                </div>
-                                <div class="budget-row__value">
-                                    <strong>{{
-                                        formatBudgetSpent(budget.spentAmount, budget.currencyCode)
-                                    }}</strong>
-                                    <span
-                                        >из
-                                        {{ formatAmount(budget.amount, budget.currencyCode) }}</span
-                                    >
-                                </div>
-                            </div>
-                            <div
-                                class="budget-row__progress"
-                                [class.budget-row__progress--over]="budget.progress > 100"
-                                role="progressbar"
-                                aria-label="Исполнение бюджета"
-                                aria-valuemin="0"
-                                aria-valuemax="100"
-                                [attr.aria-valuenow]="Math.min(Math.max(budget.progress, 0), 100)"
-                            >
-                                <span [style.width.%]="Math.min(budget.progress, 100)"></span>
-                            </div>
-                            <footer class="budget-row__footer">
-                                <span
-                                    class="budget-row__remaining"
-                                    [class.budget-row__remaining--negative]="
-                                        budget.remainingAmount < 0
-                                    "
-                                >
-                                    @if (budget.remainingAmount < 0) {
-                                        <span
-                                            class="material-symbols-outlined budget-row__warning"
-                                            aria-hidden="true"
-                                            >warning</span
-                                        >
-                                    }
-                                    {{ budget.remainingAmount >= 0 ? 'Осталось' : 'Превышение' }}:
-                                    {{
-                                        formatAmount(
-                                            Math.abs(budget.remainingAmount),
-                                            budget.currencyCode
-                                        )
-                                    }}
-                                </span>
+            <p class="planning-hint" [class.ui-plan-hidden]="!formShown() && !editingRecurring()">
+                Для 29–31 числа операция в коротком месяце назначается на последний доступный день,
+                а в следующем месяце возвращается к исходному числу.
+            </p>
 
-                                <ms-button
-                                    appearance="quiet-outline"
-                                    variant="danger"
-                                    size="sm"
-                                    class="ui-budget-delete"
-                                    data-ui-delete-budget
-                                    [attr.aria-label]="
-                                        'Удалить бюджет «' +
-                                        budget.categoryName +
-                                        '», ' +
-                                        budget.accountName
-                                    "
-                                    title="Удалить бюджет"
-                                    [disabled]="saving()"
-                                    (onClick)="deleteBudget(budget)"
+            @if (recurringLoading()) {
+                <div class="planning-empty">Загружаем расписания…</div>
+            } @else if (activeRecurringTransactions().length) {
+                <div class="recurring-list">
+                    @for (item of activeRecurringTransactions(); track item.id) {
+                        <article
+                            class="combo-plan"
+                            [style.--plan-color]="item.categoryColor"
+                            [attr.data-plan-id]="item.id"
+                        >
+                            <div class="combo-plan-main">
+                                <strong>{{ item.description || item.categoryName }}</strong>
+                                <span>{{ item.accountName }} · {{ item.categoryName }}</span>
+                                <span
+                                    >{{
+                                        item.frequency === 'Monthly' ? 'Ежемесячно' : 'Еженедельно'
+                                    }}
+                                    ·
+                                    @if (!isDue(item)) {
+                                        <span class="plan-upcoming-status">Ожидается&nbsp;</span>
+                                    }
+                                    <time [attr.datetime]="item.nextOccurrenceAt">{{
+                                        shortOccurrence(item.nextOccurrenceAt) +
+                                            ', ' +
+                                            occurrenceTime(item.nextOccurrenceAt)
+                                    }}</time></span
                                 >
-                                    <span class="material-symbols-outlined" aria-hidden="true"
-                                        >delete</span
+                            </div>
+                            <strong class="combo-plan-sum" [class.expense]="item.amount < 0">{{
+                                formatAmount(item.amount, item.currencyCode)
+                            }}</strong>
+                            <ms-row-actions
+                                class="combo-plan-actions"
+                                [menuId]="'schedule-actions-' + item.id"
+                                [label]="
+                                    'Действия с расписанием «' +
+                                    (item.description || item.categoryName) +
+                                    '»'
+                                "
+                                [disabled]="saving()"
+                            >
+                                <button
+                                    msRowAction="edit"
+                                    data-plan-edit
+                                    (selected)="editRecurringTransaction(item)"
+                                >
+                                    Изменить
+                                </button>
+                                <button
+                                    msRowAction="delete"
+                                    data-plan-delete
+                                    class="row-actions-destructive"
+                                    [attr.aria-label]="
+                                        'Удалить расписание «' +
+                                        (item.description || item.categoryName) +
+                                        '»'
+                                    "
+                                    (selected)="deleteRecurringTransaction(item, $event)"
+                                >
+                                    Удалить расписание
+                                </button>
+                            </ms-row-actions>
+                            @if (isDue(item)) {
+                                <div class="combo-plan-due">
+                                    <span>К подтверждению</span>
+                                    <ms-button
+                                        size="sm"
+                                        appearance="quiet-outline"
+                                        [disabled]="saving()"
+                                        [attr.aria-label]="
+                                            'Подтвердить «' +
+                                            (item.description || item.categoryName) +
+                                            '»'
+                                        "
+                                        (onClick)="completeRecurringTransaction(item)"
                                     >
-                                </ms-button>
-                            </footer>
+                                        Подтвердить
+                                    </ms-button>
+                                    <ms-button
+                                        variant="neutral"
+                                        size="sm"
+                                        appearance="ghost"
+                                        [disabled]="saving()"
+                                        [attr.aria-label]="
+                                            'Пропустить «' +
+                                            (item.description || item.categoryName) +
+                                            '»'
+                                        "
+                                        (onClick)="skipRecurringTransaction(item)"
+                                    >
+                                        Пропустить
+                                    </ms-button>
+                                </div>
+                            }
                         </article>
                     }
                 </div>
             } @else {
                 <div class="planning-empty">
-                    <span class="material-symbols-outlined" aria-hidden="true">savings</span>
-                    Лимитов на этот месяц пока нет.
+                    <span class="material-symbols-outlined" aria-hidden="true">event_note</span>
+                    Нет активных расписаний.
                 </div>
             }
         </article>
-    } @else {
-        @if (!embedded()) {
-            <article class="panel planning-card planning-launcher">
-                <div class="planning-launcher__icon" aria-hidden="true">
-                    <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
-                </div>
-                <div class="planning-launcher__copy">
-                    <span class="planning-card__eyebrow">Планирование</span>
-                    <h2>Плановые операции</h2>
-                    @if (recurringLoading()) {
-                        <p>Загружаем расписания…</p>
-                    } @else if (nextRecurringTransaction(); as next) {
-                        <p>
-                            {{ activeRecurringTransactions().length }}
-                            {{
-                                activeRecurringTransactions().length === 1
-                                    ? 'активная операция'
-                                    : 'активных операций'
-                            }}
-                            · Ближайшая: {{ formatOccurrence(next.nextOccurrenceAt) }}
-                            @if (dueRecurringCount()) {
-                                · Требуют подтверждения: {{ dueRecurringCount() }}
-                            }
-                        </p>
-                    } @else {
-                        <p>Добавьте регулярный платёж или доход и подтвердите его в нужный день.</p>
-                    }
-                </div>
-                <ms-button variant="primary" (onClick)="openRecurringPlanning()">
-                    <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
-                    Открыть
-                </ms-button>
-            </article>
-        }
+    </ng-template>
 
-        <ng-template #recurringEditor let-dialog="dialog">
-            <article
-                class="planning-card"
-                [class.planning-recurring-dialog]="dialog"
-                [class.planning-recurring-embedded]="!dialog"
-                [attr.role]="dialog ? 'dialog' : 'region'"
-                [attr.aria-modal]="dialog && !pendingConfirmation() ? 'true' : null"
-                [attr.aria-hidden]="pendingConfirmation() ? 'true' : null"
-                [attr.inert]="pendingConfirmation() ? '' : null"
-                aria-labelledby="planning-recurring-title"
-            >
-                <header class="planning-card__header planning-recurring-dialog__header">
-                    <div class="planning-recurring-dialog__heading">
-                        <h2 id="planning-recurring-title">Расписания</h2>
-                    </div>
-                    @if (dialog) {
-                        <ms-button
-                            class="planning-recurring-dialog__close"
-                            appearance="icon"
-                            variant="neutral"
-                            size="sm"
-                            aria-label="Закрыть плановые операции"
-                            (onClick)="closeRecurringPlanning()"
-                        >
-                            <span class="material-symbols-outlined" aria-hidden="true">close</span>
-                        </ms-button>
-                    }
-
-                    <button
-                        class="ui-plan-toggle"
-                        type="button"
-                        aria-controls="ui-recurring-form"
-                        [attr.aria-expanded]="formShown() || !!editingRecurring()"
-                        (click)="toggleRecurringForm()"
-                    >
-                        <span class="material-symbols-outlined" aria-hidden="true">{{
-                            formShown() || editingRecurring() ? 'expand_less' : 'add'
-                        }}</span>
-                        {{ formShown() || editingRecurring() ? 'Свернуть' : 'Добавить' }}
-                    </button>
-
-                    <p
-                        class="planning-recurring-dialog__intro ui-plan-note"
-                        [class.ui-plan-hidden]="!formShown() && !editingRecurring()"
-                    >
-                        Баланс изменится после подтверждения платежа.
-                    </p>
-                </header>
-
-                @if (message()) {
-                    <p class="planning-notice" role="status">{{ message() }}</p>
-                }
-
-                <div
-                    #recurringForm
-                    id="ui-recurring-form"
-                    [class.ui-plan-hidden]="!formShown() && !editingRecurring()"
-                    class="planning-form planning-form--recurring"
-                    tabindex="-1"
-                    role="group"
-                    [attr.aria-label]="
-                        editingRecurring() ? 'Редактирование расписания' : 'Новое расписание'
-                    "
-                >
-                    @if (editingRecurring(); as editing) {
-                        <div class="recurring-edit-heading">
-                            <div>
-                                <strong>Редактирование расписания</strong>
-                                <span>{{ editing.description || editing.categoryName }}</span>
-                            </div>
-                            <ms-button
-                                appearance="ghost"
-                                variant="neutral"
-                                size="sm"
-                                [disabled]="saving()"
-                                (onClick)="cancelRecurringEdit()"
-                                >Отмена</ms-button
-                            >
-                        </div>
-                    }
-                    <ms-select
-                        [contained]="true"
-                        label="Счёт"
-                        [options]="accounts()"
-                        [value]="recurringAccountId()"
-                        placeholder="Выберите счёт"
-                        [searchable]="true"
-                        (valueChange)="setRecurringAccount($event)"
-                    ></ms-select>
-
-                    <ms-select
-                        [contained]="true"
-                        label="Тип"
-                        [options]="[
-                            { value: 'expense', label: 'Расход' },
-                            { value: 'income', label: 'Доход' },
-                        ]"
-                        [value]="recurringKind()"
-                        (valueChange)="setRecurringKind($event)"
-                    ></ms-select>
-
-                    <ms-select
-                        [contained]="true"
-                        label="Категория"
-                        [options]="recurringCategoryOptions()"
-                        [value]="recurringCategoryId()"
-                        placeholder="Выберите категорию"
-                        [searchable]="true"
-                        (valueChange)="setRecurringCategory($event)"
-                    ></ms-select>
-
-                    <label class="planning-field">
-                        <span>Сумма</span>
-                        <ms-input
-                            type="text"
-                            inputMode="decimal"
-                            placeholder="0,00"
-                            [formControl]="recurringAmount"
-                        ></ms-input>
-                    </label>
-
-                    <div class="planning-date-time" role="group" aria-label="Дата и время операции">
-                        <ms-date-time-picker
-                            [value]="recurringDateTime()"
-                            (valueChange)="setRecurringDateTime($event)"
-                            (validityChange)="setRecurringDateTimeValidity($event)"
-                        ></ms-date-time-picker>
-                    </div>
-
-                    <ms-select
-                        [contained]="true"
-                        label="Повтор"
-                        [options]="[
-                            { value: 'Monthly', label: 'Каждый месяц' },
-                            { value: 'Weekly', label: 'Каждую неделю' },
-                        ]"
-                        [value]="recurringFrequency()"
-                        (valueChange)="setRecurringFrequency($event)"
-                    ></ms-select>
-
-                    <label class="planning-notification-toggle">
-                        <input
-                            class="planning-notification-toggle__input"
-                            type="checkbox"
-                            [checked]="recurringNotificationsEnabled()"
-                            (change)="
-                                recurringNotificationsEnabled.set($any($event.target).checked)
-                            "
-                        />
-                        <span class="planning-notification-toggle__track" aria-hidden="true"></span>
-                        <span class="planning-notification-toggle__copy">
-                            <strong>Уведомить в назначенное время</strong>
-                            <small>Push придёт на это устройство</small>
-                        </span>
-                    </label>
-
-                    <label class="planning-field planning-field--wide">
-                        <span>Описание</span>
-                        <ms-input
-                            placeholder="Например, подписка или зарплата"
-                            [formControl]="recurringDescription"
-                        ></ms-input>
-                    </label>
-
-                    <ms-button
-                        variant="primary"
-                        [loading]="saving()"
-                        [disabled]="!recurringDateTimeValid()"
-                        [fullWidth]="true"
-                        (onClick)="saveRecurringTransaction()"
-                    >
-                        <span class="material-symbols-outlined" aria-hidden="true"
-                            >event_repeat</span
-                        >
-                        {{ editingRecurring() ? 'Сохранить изменения' : 'Добавить расписание' }}
-                    </ms-button>
-                </div>
-
-                <p
-                    class="planning-hint"
-                    [class.ui-plan-hidden]="!formShown() && !editingRecurring()"
-                >
-                    Для 29–31 числа операция в коротком месяце назначается на последний доступный
-                    день, а в следующем месяце возвращается к исходному числу.
-                </p>
-
-                @if (recurringLoading()) {
-                    <div class="planning-empty">Загружаем расписания…</div>
-                } @else if (activeRecurringTransactions().length) {
-                    <div class="recurring-list">
-                        @for (item of activeRecurringTransactions(); track item.id) {
-                            <article
-                                class="combo-plan"
-                                [style.--plan-color]="item.categoryColor"
-                                [attr.data-plan-id]="item.id"
-                            >
-                                <div class="combo-plan-main">
-                                    <strong>{{ item.description || item.categoryName }}</strong>
-                                    <span>{{ item.accountName }} · {{ item.categoryName }}</span>
-                                    <span
-                                        >{{
-                                            item.frequency === 'Monthly'
-                                                ? 'Ежемесячно'
-                                                : 'Еженедельно'
-                                        }}
-                                        ·
-                                        @if (!isDue(item)) {
-                                            <span class="plan-upcoming-status">Ожидается&nbsp;</span>
-                                        }
-                                        <time [attr.datetime]="item.nextOccurrenceAt">{{
-                                            shortOccurrence(item.nextOccurrenceAt) +
-                                                ', ' +
-                                                occurrenceTime(item.nextOccurrenceAt)
-                                        }}</time></span
-                                    >
-                                </div>
-                                <strong class="combo-plan-sum" [class.expense]="item.amount < 0">{{
-                                    formatAmount(item.amount, item.currencyCode)
-                                }}</strong>
-                                <div class="combo-plan-actions" #actionGroup
-                                    (focusout)="leavePlanActions($event, actionGroup)"
-                                    (keydown.escape)="escapePlanMenu($event, item.id, more)">
-                                    <button
-                                        type="button"
-                                        class="row-actions-trigger"
-                                        data-plan-more
-                                        #more
-                                        [disabled]="saving()"
-                                        [attr.aria-controls]="planMenu() === item.id ? 'schedule-actions-' + item.id : null"
-                                        [attr.aria-expanded]="planMenu() === item.id"
-                                        [attr.aria-label]="
-                                            'Действия с расписанием «' + (item.description || item.categoryName) + '»'
-                                        "
-                                        title="Действия"
-                                        (click)="togglePlanMenu(item.id, more)"
-                                    >
-                                        <span class="material-symbols-outlined" aria-hidden="true"
-                                            >more_horiz</span
-                                        >
-                                    </button>
-                                    @if (planMenu() === item.id) {
-                                        <div
-                                            class="row-actions-popover"
-                                            [class.row-actions-popover--above]="planMenuAbove()"
-                                            role="group"
-                                            [id]="'schedule-actions-' + item.id"
-                                            [attr.aria-label]="'Действия с расписанием «' + (item.description || item.categoryName) + '»'"
-                                        >
-                                            <button
-                                                type="button"
-                                                data-plan-edit
-                                                [disabled]="saving()"
-                                                (click)="editRecurringTransaction(item)"
-                                            >
-                                                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-                                                Изменить
-                                            </button>
-                                            <button
-                                                type="button"
-                                                data-plan-delete
-                                                class="row-actions-destructive"
-                                                [disabled]="saving()"
-                                                [attr.aria-label]="
-                                                    'Удалить расписание «' +
-                                                    (item.description || item.categoryName) +
-                                                    '»'
-                                                "
-                                                (click)="deleteRecurringTransaction(item, more)"
-                                            >
-                                                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                                                Удалить расписание
-                                            </button>
-                                        </div>
-                                    }
-                                </div>
-                                @if (isDue(item)) {
-                                    <div class="combo-plan-due">
-                                        <span>К подтверждению</span>
-                                        <button
-                                            type="button"
-                                            [disabled]="saving()"
-                                            [attr.aria-label]="
-                                                'Подтвердить «' +
-                                                (item.description || item.categoryName) +
-                                                '»'
-                                            "
-                                            (click)="completeRecurringTransaction(item)"
-                                        >
-                                            Подтвердить
-                                        </button>
-                                        <button
-                                            type="button"
-                                            [disabled]="saving()"
-                                            [attr.aria-label]="
-                                                'Пропустить «' +
-                                                (item.description || item.categoryName) +
-                                                '»'
-                                            "
-                                            (click)="skipRecurringTransaction(item)"
-                                        >
-                                            Пропустить
-                                        </button>
-                                    </div>
-                                }
-                            </article>
-                        }
-                    </div>
-                } @else {
-                    <div class="planning-empty">
-                        <span class="material-symbols-outlined" aria-hidden="true">event_note</span>
-                        Нет активных расписаний.
-                    </div>
-                }
-            </article>
-        </ng-template>
-
-        @if (embedded()) {
+    @if (embedded()) {
+        <ng-container
+            [ngTemplateOutlet]="recurringEditor"
+            [ngTemplateOutletContext]="{ dialog: false }"
+        ></ng-container>
+    } @else if (recurringDialogOpen()) {
+        <ms-dialog-shell (closed)="closeRecurringPlanning()">
             <ng-container
                 [ngTemplateOutlet]="recurringEditor"
-                [ngTemplateOutletContext]="{ dialog: false }"
+                [ngTemplateOutletContext]="{ dialog: true }"
             ></ng-container>
-        } @else if (recurringDialogOpen()) {
-            <ms-dialog-shell (closed)="closeRecurringPlanning()">
-                <ng-container
-                    [ngTemplateOutlet]="recurringEditor"
-                    [ngTemplateOutletContext]="{ dialog: true }"
-                ></ng-container>
-            </ms-dialog-shell>
-        }
+        </ms-dialog-shell>
     }
 </section>
 

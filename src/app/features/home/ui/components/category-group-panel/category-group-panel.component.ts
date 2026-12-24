@@ -5,9 +5,10 @@ import {
     input,
     linkedSignal,
     output,
-    signal,
 } from '@angular/core';
 import { Button } from '../../../../../shared/ui/button/button';
+import { SectionAddButton } from '../../../../../shared/ui/button/section-add-button';
+import { RowActions, RowAction } from '../../../../../shared/ui/row-actions/row-actions';
 import { isDebtCategoryName } from '../../home-debt.utils';
 import { CategoryBreakdownItem } from '../../home-page.models';
 
@@ -16,7 +17,7 @@ const PAGE_SIZE = 5;
 @Component({
     selector: 'ms-category-group-panel',
     standalone: true,
-    imports: [Button],
+    imports: [RowActions, RowAction, SectionAddButton, Button],
     templateUrl: './category-group-panel.component.html',
     styleUrls: [
         './category-group-panel.component.css',
@@ -26,10 +27,6 @@ const PAGE_SIZE = 5;
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoryGroupPanelComponent {
-    readonly listEditing = signal(false);
-    readonly hasEditableCategories = computed(() =>
-        this.categories().some((category) => this.canDeleteCategory(category)),
-    );
     title = input.required<string>();
     addButtonTestId = input.required<string>();
     addButtonAriaLabel = input.required<string>();
@@ -53,18 +50,15 @@ export class CategoryGroupPanelComponent {
         this.categories().slice(this.firstIndex(), this.firstIndex() + PAGE_SIZE),
     );
 
-    toggleEditing(): void {
-        this.listEditing.update((editing) => !editing);
-    }
-
     changePage(direction: -1 | 1): void {
         this.page.update((page) => Math.max(0, Math.min(this.pageCount() - 1, page + direction)));
     }
 
     add = output<void>();
-    deleteCategory = output<string>();
+    editCategory = output<CategoryBreakdownItem>();
+    deleteCategory = output<CategoryBreakdownItem>();
 
-    canDeleteCategory(category: CategoryBreakdownItem): boolean {
+    canEditCategory(category: CategoryBreakdownItem): boolean {
         return (
             !category.isSystem &&
             !category.debtBadgeLabel &&

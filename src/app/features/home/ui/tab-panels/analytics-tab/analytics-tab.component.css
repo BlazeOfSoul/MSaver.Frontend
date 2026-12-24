@@ -18,6 +18,7 @@
     min-width: 0;
 }
 
+ms-analytics-daily-expenses,
 .tag-chart-section {
     grid-column: 1 / -1;
 }

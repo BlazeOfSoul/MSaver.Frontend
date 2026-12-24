@@ -2,11 +2,7 @@ import { CdkDropList } from '@angular/cdk/drag-drop';
 import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
-import { of } from 'rxjs';
-import { PwaPushNotificationService } from '../../../../../core/push/pwa-push-notification.service';
-import { HomeApiService } from '../../../data-access/home-api.service';
 import { CategoryBreakdownItem, TagGroupItem } from '../../home-page.models';
-import { PlanningTabComponent } from '../planning-tab/planning-tab.component';
 import { CategoriesTabComponent } from './categories-tab.component';
 
 function category(overrides: Partial<CategoryBreakdownItem>): CategoryBreakdownItem {
@@ -31,20 +27,6 @@ describe('CategoriesTabComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [CategoriesTabComponent],
-            providers: [
-                {
-                    provide: HomeApiService,
-                    useValue: {
-                        getBudgets: vi.fn(() => of({ items: [] })),
-                    },
-                },
-                {
-                    provide: PwaPushNotificationService,
-                    useValue: {
-                        enable: vi.fn(),
-                    },
-                },
-            ],
         }).compileComponents();
 
         fixture = TestBed.createComponent(CategoriesTabComponent);
@@ -63,38 +45,19 @@ describe('CategoriesTabComponent', () => {
         fixture.componentRef.setInput('saving', false);
     });
 
-    it('keeps categories, order and budgets in three internal subtabs', () => {
-        fixture.componentRef.setInput('budgetMonth', new Date(2026, 6, 1));
-        fixture.componentRef.setInput('budgetAccountOptions', []);
+    it('shows only the category list and order tabs', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
         const tabs = Array.from(
             host.querySelectorAll<HTMLButtonElement>('.category-subtabs [role="tab"]'),
         );
-        const budgetTab = host.querySelector<HTMLButtonElement>(
-            '[data-testid="category-subtab-budgets"]',
-        );
 
         expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
             expect.stringContaining('Категории'),
             expect.stringContaining('Порядок'),
-            expect.stringContaining('Бюджеты'),
         ]);
         expect(host.querySelector('ms-planning-tab')).toBeNull();
-
-        budgetTab?.click();
-        fixture.detectChanges();
-
-        const planning = fixture.debugElement.query(
-            (debugElement) => debugElement.componentInstance instanceof PlanningTabComponent,
-        );
-
-        expect(component.activeSubtab()).toBe('budgets');
-        expect(budgetTab?.getAttribute('aria-selected')).toBe('true');
-        expect(planning?.componentInstance.view()).toBe('budgets');
-        expect(host.querySelector('ms-category-group-panel')).toBeNull();
-        expect(host.querySelector('.category-order-table')).toBeNull();
     });
 
     it('supports arrow and edge-key navigation across category subtabs', () => {
@@ -107,17 +70,14 @@ describe('CategoriesTabComponent', () => {
         const orderTab = host.querySelector<HTMLButtonElement>(
             '[data-testid="category-subtab-order"]',
         );
-        const budgetTab = host.querySelector<HTMLButtonElement>(
-            '[data-testid="category-subtab-budgets"]',
-        );
 
         itemTab?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
         fixture.detectChanges();
 
-        expect(component.activeSubtab()).toBe('budgets');
-        expect(document.activeElement).toBe(budgetTab);
+        expect(component.activeSubtab()).toBe('order');
+        expect(document.activeElement).toBe(orderTab);
 
-        budgetTab?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+        orderTab?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
         fixture.detectChanges();
 
         expect(component.activeSubtab()).toBe('items');
@@ -271,7 +231,66 @@ describe('CategoriesTabComponent', () => {
         ).toBe(true);
     });
 
-    it('does not render delete actions for system categories', () => {
+    it('edits a copy, keeps it on failure, and leaves the creation draft untouched', () => {
+        fixture.componentRef.setInput('expenseCategories', [
+            category({ id: 'food', name: 'Еда', type: 'expense' }),
+        ]);
+        fixture.componentRef.setInput('newExpenseCategory', 'Черновик');
+        const update = vi.fn();
+        component.updateCategory.subscribe(update);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        host.querySelector<HTMLButtonElement>(
+            '[aria-label="Действия с категорией «Еда»"]',
+        )!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.row-actions-popover button')!.click();
+        fixture.detectChanges();
+        expect(component.categoryDialogName()).toBe('Еда');
+        expect(component.categoryDialogColor()).toBe('#23c78b');
+        component.setCategoryDialogName('  Продукты ');
+        component.setCategoryDialogColor('#112233');
+        fixture.detectChanges();
+        host.querySelector<HTMLElement>('[data-testid="submit-category-dialog"]')!.click();
+        expect(update).toHaveBeenCalledWith({ id: 'food', name: 'Продукты', color: '#112233' });
+        fixture.componentRef.setInput('categorySaveError', 'Название занято');
+        fixture.detectChanges();
+        expect(host.querySelector('[role="alert"]')?.textContent).toContain('Название занято');
+        expect(component.categoryDialogName().trim()).toBe('Продукты');
+        fixture.componentRef.setInput('categorySaveRevision', 1);
+        fixture.detectChanges();
+        expect(host.querySelector('[role="dialog"]')).toBeNull();
+        component.openCategoryDialog('expense');
+        expect(component.categoryDialogName()).toBe('Черновик');
+    });
+
+    it('can cancel and confirm deletion directly from the category menu', () => {
+        const remove = vi.fn();
+        component.deleteCategory.subscribe(remove);
+        fixture.componentRef.setInput('incomeCategories', [category({ id: 'salary' })]);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const request = () => {
+            host.querySelector<HTMLButtonElement>('.row-actions-trigger')!.click();
+            fixture.detectChanges();
+            host.querySelector<HTMLButtonElement>('.row-actions-destructive')!.click();
+            fixture.detectChanges();
+        };
+        request();
+        expect(host.querySelector('[role=dialog]')).toBeNull();
+        host.querySelector<HTMLElement>('[role=alertdialog] ms-button')!.click();
+        fixture.detectChanges();
+        expect(host.querySelector('[role=alertdialog]')).toBeNull();
+        request();
+        expect(remove).not.toHaveBeenCalled();
+        host.querySelector<HTMLElement>('[role=alertdialog] ms-button.ms-btn-danger')!.click();
+        expect(remove).toHaveBeenCalledExactlyOnceWith('salary');
+        fixture.componentRef.setInput('categorySaveRevision', 1);
+        fixture.detectChanges();
+        expect(host.querySelector('[role=alertdialog]')).toBeNull();
+    });
+
+    it('does not render edit actions for system categories', () => {
         fixture.componentRef.setInput('incomeCategories', [
             category({ id: 'salary-id', name: 'Зарплата', isSystem: false }),
             category({
@@ -285,8 +304,6 @@ describe('CategoriesTabComponent', () => {
         fixture.detectChanges();
 
         const host = fixture.nativeElement as HTMLElement;
-        host.querySelector<HTMLButtonElement>('.ui-category-edit')!.click();
-        fixture.detectChanges();
         const salaryChip = Array.from(host.querySelectorAll<HTMLElement>('.category-chip')).find(
             (chip) => chip.textContent?.includes('Зарплата'),
         );

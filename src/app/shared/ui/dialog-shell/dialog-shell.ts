@@ -141,7 +141,7 @@ export class DialogShellComponent implements AfterViewInit, OnDestroy {
 
     private focusDialogFallback(): void {
         const backdrop = this.backdrop().nativeElement;
-        const dialog = backdrop.querySelector<HTMLElement>('[role="dialog"]');
+        const dialog = backdrop.querySelector<HTMLElement>('[role="dialog"], [role="alertdialog"]');
 
         if (dialog && this.isAvailable(dialog)) {
             if (!dialog.hasAttribute('tabindex')) {

@@ -29,7 +29,6 @@ export class OverviewTabComponent {
     pagination = input<TransactionPagination | null>(null);
     pageSizeOptions = input<ReadonlyArray<MsSelectOption>>([]);
     saving = input(false);
-    planningMonth = input(new Date());
     planningAccountOptions = input<ReadonlyArray<MsSelectOption>>([]);
     planningExpenseCategories = input<ReadonlyArray<CategoryBreakdownItem>>([]);
     planningIncomeCategories = input<ReadonlyArray<CategoryBreakdownItem>>([]);

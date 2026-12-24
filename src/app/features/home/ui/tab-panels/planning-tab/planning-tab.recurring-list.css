@@ -12,7 +12,7 @@
     border-bottom: 1px solid var(--color-ms-border);
     min-width: 0;
 }
-.combo-plan:has(.row-actions-popover) {
+.combo-plan:has(ms-row-actions.is-open) {
     z-index: 2;
 }
 .combo-plan-main {
@@ -48,27 +48,7 @@
     color: var(--color-ms-danger);
 }
 .combo-plan-actions {
-    position: relative;
-    display: flex;
-    flex-wrap: nowrap;
     justify-self: end;
-}
-.combo-plan-due button {
-    display: block;
-    min-height: 44px;
-    padding: 0.35rem 0.7rem;
-    width: 100%;
-    border: 0;
-    border-radius: 0.45rem;
-    background: none;
-    text-align: left;
-    color: var(--color-ms-light);
-    font: inherit;
-    font-size: 0.83rem;
-    cursor: pointer;
-}
-.combo-plan-due button:hover {
-    background: var(--color-ms-white-alpha-06);
 }
 .combo-plan-due {
     grid-column: 1/-1;
@@ -81,9 +61,8 @@
     font-size: 0.8rem;
     color: var(--color-ms-light-dark);
 }
-.combo-plan-due button {
-    width: auto;
-    border: 1px solid var(--color-ms-border);
+.combo-plan-due ms-button {
+    --control-height: 44px;
 }
 @media (max-width: 600px) {
     .combo-plan {
@@ -115,5 +94,12 @@
     }
     .combo-plan-due {
         grid-row: 4;
+        margin-top: 0.45rem;
+    }
+    .combo-plan-due > span {
+        flex-basis: 100%;
+    }
+    .combo-plan-due ms-button {
+        flex: 1 1 auto;
     }
 }

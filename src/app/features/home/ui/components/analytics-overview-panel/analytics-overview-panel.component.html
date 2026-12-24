@@ -26,16 +26,6 @@
         </ms-button>
     </div>
 
-    <div class="metric-grid">
-        @for (metric of metrics(); track metric.id) {
-            <article class="metric-card">
-                <span class="metric-card__label">{{ metric.label }}</span>
-                <strong class="metric-card__value">{{ metric.value }}</strong>
-                <span class="metric-card__caption">{{ metric.caption }}</span>
-            </article>
-        }
-    </div>
-
     <ms-section-tabs
         class="analytics-view-tabs"
         data-ui-analytics-viewbar
@@ -45,4 +35,16 @@
         [selected]="activeView()"
         (selectedChange)="viewChange.emit($event)"
     />
+
+    @if (activeView() !== 'plan') {
+        <div class="metric-grid">
+            @for (metric of metrics(); track metric.id) {
+                <article class="metric-card">
+                    <span class="metric-card__label">{{ metric.label }}</span>
+                    <strong class="metric-card__value">{{ metric.value }}</strong>
+                    <span class="metric-card__caption">{{ metric.caption }}</span>
+                </article>
+            }
+        </div>
+    }
 </article>

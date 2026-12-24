@@ -67,7 +67,6 @@ describe('OverviewTabComponent', () => {
 
     it('switches between current and planned transactions inside the same section', () => {
         fixture.componentRef.setInput('transactions', []);
-        fixture.componentRef.setInput('planningMonth', new Date(2026, 6, 1));
         fixture.componentRef.setInput('planningAccountOptions', []);
         fixture.componentRef.setInput('planningExpenseCategories', []);
         fixture.componentRef.setInput('planningIncomeCategories', []);
@@ -94,7 +93,6 @@ describe('OverviewTabComponent', () => {
 
         expect(plannedTab?.getAttribute('aria-selected')).toBe('true');
         expect(host.querySelector('ms-transaction-journal')).toBeNull();
-        expect(planning?.componentInstance.view()).toBe('recurring');
         expect(planning?.componentInstance.embedded()).toBe(true);
     });
 

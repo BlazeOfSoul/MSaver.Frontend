@@ -35,7 +35,8 @@
                 [filterText]="searchControl().value"
                 [saving]="saving()"
                 (add)="openCategoryDialog('income')"
-                (deleteCategory)="deleteCategory.emit($event)"
+                (editCategory)="openCategoryDialog($event.type, $event)"
+                (deleteCategory)="askDelete($event)"
             ></ms-category-group-panel>
 
             <ms-category-group-panel
@@ -49,7 +50,8 @@
                 [filterText]="searchControl().value"
                 [saving]="saving()"
                 (add)="openCategoryDialog('expense')"
-                (deleteCategory)="deleteCategory.emit($event)"
+                (editCategory)="openCategoryDialog($event.type, $event)"
+                (deleteCategory)="askDelete($event)"
             ></ms-category-group-panel>
 
             <article class="panel panel--wide" data-ui-tag-groups>
@@ -59,18 +61,12 @@
                         <p>Группы категорий для понятных срезов расходов и доходов.</p>
                     </div>
 
-                    <ms-button
-                        appearance="icon"
-                        variant="primary"
-                        size="lg"
-                        class="section-add-button"
-                        data-testid="open-tag-dialog"
+                    <ms-section-add-button
+                        label="Добавить тег"
+                        testId="open-tag-dialog"
                         [disabled]="saving()"
-                        (onClick)="openTagDialog()"
-                        aria-label="Добавить тег"
-                    >
-                        <span class="material-symbols-outlined">add</span>
-                    </ms-button>
+                        (add)="openTagDialog()"
+                    />
                 </div>
 
                 @if (tagGroups().length) {
@@ -91,7 +87,7 @@
                 }
             </article>
         </div>
-    } @else if (activeSubtab() === 'order') {
+    } @else {
         <article
             class="panel panel--wide category-order-panel"
             id="category-panel-order"
@@ -206,32 +202,18 @@
                 }
             </section>
         </article>
-    } @else {
-        <div
-            class="category-subtab-panel category-subtab-panel--budgets"
-            id="category-panel-budgets"
-            role="tabpanel"
-            aria-labelledby="category-tab-budgets"
-        >
-            <ms-planning-tab
-                view="budgets"
-                [month]="budgetMonth()"
-                [accounts]="budgetAccountOptions()"
-                [expenseCategories]="expenseCategoryOrderItems() ?? expenseCategories()"
-                [incomeCategories]="incomeCategoryOrderItems() ?? incomeCategories()"
-            ></ms-planning-tab>
-        </div>
     }
 </section>
 
 @if (isCategoryDialogOpen()) {
     <ms-name-color-dialog
         [title]="categoryDialogTitle()"
+        [submitLabel]="editingCategory() ? 'Сохранить' : 'Создать'"
         description="Выберите понятное вам название и цвет."
         placeholder="Например: Продукты"
         [name]="categoryDialogName()"
         [color]="categoryDialogColor()"
-        [error]="categoryAttempted() ? categoryCreateError() : ''"
+        [error]="categoryAttempted() ? categorySaveError() : ''"
         fallbackName="Новая категория"
         previewKind="category"
         colorPickerTestId="income-color-picker"
@@ -241,7 +223,18 @@
         (nameChange)="setCategoryDialogName($event)"
         (colorChange)="setCategoryDialogColor($event)"
         (submit)="submitCategoryDialog()"
-    ></ms-name-color-dialog>
+    />
+}
+
+@if (pendingDeletion(); as category) {
+    <ms-delete-confirmation
+        [title]="'Удалить категорию «' + category.name + '»?'"
+        description="Категория исчезнет из списка. Проведённые операции сохранятся."
+        [saving]="saving()"
+        [error]="categoryAttempted() ? categorySaveError() : ''"
+        (closed)="closeCategoryDialog()"
+        (confirmed)="confirmDelete(category.id)"
+    />
 }
 
 @if (isTagDialogOpen()) {

@@ -1,44 +1,5 @@
 .account-views {
-    --section-tab-active: color-mix(in srgb, var(--color-ms-primary) 12%, transparent);
-    --section-tab-ink: var(--color-ms-primary-soft);
     margin-bottom: 0.8rem;
-}
-
-.archive-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    justify-self: start;
-    gap: 0.4rem;
-    min-height: 44px;
-    padding: 0.35rem 0.65rem;
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 600;
-    border: 1px solid color-mix(in srgb, var(--color-ms-primary) 28%, transparent);
-    border-radius: 0.6rem;
-    cursor: pointer;
-    color: var(--color-ms-primary-soft);
-    background: color-mix(in srgb, var(--color-ms-primary) 12%, transparent);
-}
-
-.archive-action:hover {
-    color: var(--color-ms-light);
-    border-color: var(--color-ms-primary);
-}
-
-.archive-action:focus-visible {
-    outline: 2px solid var(--color-ms-primary);
-    outline-offset: 2px;
-}
-
-.archive-action .material-symbols-outlined {
-    font-size: 1.15rem;
-}
-
-.archive-action:disabled {
-    cursor: wait;
-    opacity: 0.55;
 }
 
 .archive h2 {
@@ -78,7 +39,7 @@
 
 .archive-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
     gap: clamp(0.45rem, 2vw, 0.85rem);
     padding: 0.85rem 0;
@@ -112,4 +73,20 @@
     font-size: 0.82rem;
     color: var(--color-ms-light-dark);
     font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 630px) {
+    .archive-row {
+        grid-template-columns: auto 1fr 1fr;
+    }
+    .archive-details {
+        grid-column: 2 / -1;
+    }
+    .archive-row .archive-action {
+        grid-column: 1 / 3;
+        justify-self: stretch;
+    }
+    .archive-row .archive-remove {
+        grid-column: 3;
+    }
 }

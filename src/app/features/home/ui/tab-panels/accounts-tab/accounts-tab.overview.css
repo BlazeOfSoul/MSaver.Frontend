@@ -44,28 +44,9 @@
     max-width: 100%;
 }
 
-.account-currencies button {
-    min-height: 2.5rem;
-    padding: 0.4rem 0.9rem;
-    border: 1px solid transparent;
-    border-radius: 0.35rem;
-    background: transparent;
-    color: var(--color-ms-light-dark);
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 650;
-    cursor: pointer;
-}
-
-.account-currencies button[aria-pressed='true'] {
-    border-color: var(--color-ms-border);
-    background: var(--color-ms-white-alpha-08);
-    color: var(--color-ms-light);
-}
-
-.account-currencies button:focus-visible {
-    outline: 2px solid var(--color-ms-primary);
-    outline-offset: 2px;
+.account-currencies ms-button {
+    min-width: 0;
+    padding-inline: 0.65rem;
 }
 
 .account-overview__totals {

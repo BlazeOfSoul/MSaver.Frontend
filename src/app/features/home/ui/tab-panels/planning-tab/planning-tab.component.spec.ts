@@ -1,10 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError, Subject } from 'rxjs';
 import { PwaPushNotificationService } from '../../../../../core/push/pwa-push-notification.service';
-import {
-    BudgetItemResponse,
-    RecurringTransactionResponse,
-} from '../../../data-access/home-api.models';
+import { RecurringTransactionResponse } from '../../../data-access/home-api.models';
 import { HomeApiService } from '../../../data-access/home-api.service';
 import { CategoryBreakdownItem } from '../../home-page.models';
 import { PlanningTabComponent } from './planning-tab.component';
@@ -47,30 +44,11 @@ function recurring(
     };
 }
 
-function budget(overrides: Partial<BudgetItemResponse> = {}): BudgetItemResponse {
-    return {
-        accountId: 'account-id',
-        accountName: 'Main account',
-        currencyCode: 'BYN',
-        categoryId: 'food-id',
-        categoryName: 'Food',
-        categoryColor: '#23c78b',
-        amount: 500,
-        spentAmount: 550,
-        remainingAmount: -50,
-        progress: 110,
-        ...overrides,
-    };
-}
-
 describe('PlanningTabComponent', () => {
     let fixture: ComponentFixture<PlanningTabComponent>;
     let component: PlanningTabComponent;
     let api: {
-        getBudgets: ReturnType<typeof vi.fn>;
         getRecurringTransactions: ReturnType<typeof vi.fn>;
-        upsertBudget: ReturnType<typeof vi.fn>;
-        deleteBudget: ReturnType<typeof vi.fn>;
         createRecurringTransaction: ReturnType<typeof vi.fn>;
         updateRecurringTransaction: ReturnType<typeof vi.fn>;
         completeRecurringTransaction: ReturnType<typeof vi.fn>;
@@ -83,16 +61,7 @@ describe('PlanningTabComponent', () => {
 
     beforeEach(async () => {
         api = {
-            getBudgets: vi.fn(() =>
-                of({
-                    year: 2026,
-                    month: 7,
-                    items: [],
-                }),
-            ),
             getRecurringTransactions: vi.fn(() => of([])),
-            upsertBudget: vi.fn(() => of(undefined)),
-            deleteBudget: vi.fn(() => of(undefined)),
             createRecurringTransaction: vi.fn(() => of(recurring())),
             updateRecurringTransaction: vi.fn(() => of(recurring())),
             completeRecurringTransaction: vi.fn(() => of('transaction-id')),
@@ -113,7 +82,6 @@ describe('PlanningTabComponent', () => {
 
         fixture = TestBed.createComponent(PlanningTabComponent);
         component = fixture.componentInstance;
-        fixture.componentRef.setInput('month', new Date(2026, 6, 1));
         fixture.componentRef.setInput('accounts', [{ value: 'account-id', label: 'Main account' }]);
         fixture.componentRef.setInput('expenseCategories', [category()]);
         fixture.componentRef.setInput('incomeCategories', []);
@@ -130,7 +98,6 @@ describe('PlanningTabComponent', () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-07-18T12:00:00.000Z'));
         component.currentTime.set(Date.now());
-        fixture.componentRef.setInput('view', 'recurring');
         fixture.detectChanges();
 
         const due = recurring({ id: 'due', nextOccurrenceAt: '2026-07-18T12:00:00.000Z' });
@@ -154,7 +121,9 @@ describe('PlanningTabComponent', () => {
         expect(rows[1].querySelector('.plan-upcoming-status')?.textContent).toContain('Ожидается');
 
         for (const [index, item] of [due, future].entries()) {
-            rows[index].querySelector<HTMLButtonElement>('[data-plan-more]')!.click();
+            rows[index]
+                .querySelector<HTMLButtonElement>('.combo-plan-actions .row-actions-trigger')!
+                .click();
             fixture.detectChanges();
             expect(rows[index].querySelector('[data-plan-edit]')).not.toBeNull();
             const deletion = rows[index].querySelector('[data-plan-delete]');
@@ -164,15 +133,20 @@ describe('PlanningTabComponent', () => {
     });
 
     it('dismisses schedule actions with Escape, restores the trigger, and preserves edit and delete commands', () => {
-        fixture.componentRef.setInput('view', 'recurring');
         fixture.detectChanges();
         const item = recurring();
         component.recurringTransactions.set([item]);
         component.openRecurringPlanning();
         fixture.detectChanges();
         const host = fixture.nativeElement as HTMLElement;
-        const more = host.querySelector<HTMLButtonElement>('[data-plan-more]')!;
-        const open = () => { more.focus(); more.click(); fixture.detectChanges(); };
+        const more = host.querySelector<HTMLButtonElement>(
+            '.combo-plan-actions .row-actions-trigger',
+        )!;
+        const open = () => {
+            more.focus();
+            more.click();
+            fixture.detectChanges();
+        };
         open();
         const edit = host.querySelector<HTMLButtonElement>('[data-plan-edit]')!;
         expect(edit.closest('[role="group"]')?.id).toBe(more.getAttribute('aria-controls'));
@@ -205,8 +179,6 @@ describe('PlanningTabComponent', () => {
 
         fixture = TestBed.createComponent(PlanningTabComponent);
         component = fixture.componentInstance;
-        fixture.componentRef.setInput('month', new Date(2026, 6, 1));
-        fixture.componentRef.setInput('view', 'recurring');
         fixture.componentRef.setInput('accounts', [{ value: 'account-id', label: 'Main account' }]);
         fixture.componentRef.setInput('expenseCategories', [category()]);
         fixture.componentRef.setInput('incomeCategories', []);
@@ -249,7 +221,6 @@ describe('PlanningTabComponent', () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-07-18T12:00:00.000Z'));
         component.currentTime.set(Date.now());
-        fixture.componentRef.setInput('view', 'recurring');
         fixture.detectChanges();
         const due = recurring();
         component.recurringTransactions.set([due]);
@@ -270,7 +241,6 @@ describe('PlanningTabComponent', () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-07-18T12:00:00.000Z'));
         component.currentTime.set(Date.now());
-        fixture.componentRef.setInput('view', 'recurring');
         fixture.detectChanges();
         const future = recurring({ nextOccurrenceAt: '2026-07-18T12:00:00.001Z' });
         const due = recurring();
@@ -284,23 +254,7 @@ describe('PlanningTabComponent', () => {
         expect(api.skipRecurringTransaction).not.toHaveBeenCalled();
     });
 
-    it('renders the budget view without recurring-operation controls', () => {
-        component.budgets.set([budget()]);
-        fixture.detectChanges();
-
-        const host = fixture.nativeElement as HTMLElement;
-        expect(host.querySelector('.budget-row--over')).not.toBeNull();
-        expect(host.querySelector('.combo-plan')).toBeNull();
-        expect(
-            host.querySelector('.budget-row ms-button.ms-btn-outline.ms-btn-danger'),
-        ).not.toBeNull();
-        expect(
-            host.querySelector('.budget-row ms-button .material-symbols-outlined')?.textContent,
-        ).toContain('delete');
-    });
-
     it('keeps recurring details behind a compact launcher with one notification toggle', () => {
-        fixture.componentRef.setInput('view', 'recurring');
         fixture.detectChanges();
         component.recurringTransactions.set([recurring()]);
         fixture.detectChanges();
@@ -327,7 +281,6 @@ describe('PlanningTabComponent', () => {
     });
 
     it('renders recurring operations inline when embedded in the transactions subtab', () => {
-        fixture.componentRef.setInput('view', 'recurring');
         fixture.componentRef.setInput('embedded', true);
         component.recurringTransactions.set([recurring()]);
         component.message.set('Расписание сохранено.');
@@ -416,7 +369,6 @@ describe('PlanningTabComponent', () => {
     });
 
     it('uses the shared local date-time picker and converts its value to UTC when saving', async () => {
-        fixture.componentRef.setInput('view', 'recurring');
         fixture.componentRef.setInput('embedded', true);
         component.setRecurringAccount('account-id');
         component.setRecurringCategory('food-id');
@@ -448,7 +400,6 @@ describe('PlanningTabComponent', () => {
     });
 
     it('blocks recurring save when the visible local date-time is incomplete', async () => {
-        fixture.componentRef.setInput('view', 'recurring');
         fixture.componentRef.setInput('embedded', true);
         component.setRecurringAccount('account-id');
         component.setRecurringCategory('food-id');
@@ -480,7 +431,6 @@ describe('PlanningTabComponent', () => {
     });
 
     it('exposes only the confirmation as modal while a recurring dialog is underneath', () => {
-        fixture.componentRef.setInput('view', 'recurring');
         component.recurringTransactions.set([recurring()]);
         component.openRecurringPlanning();
         fixture.detectChanges();
@@ -509,7 +459,9 @@ describe('PlanningTabComponent', () => {
         expect(confirmationButtons[0].classList.contains('ms-btn-ghost')).toBe(true);
         expect(confirmationButtons[1].classList.contains('ms-btn-danger')).toBe(true);
         expect(confirmationDialog?.getAttribute('aria-labelledby')).toBe('planning-confirm-title');
-        expect(confirmationDialog?.querySelector('#planning-confirm-title')?.textContent).toMatch(/удал/i);
+        expect(confirmationDialog?.querySelector('#planning-confirm-title')?.textContent).toMatch(
+            /удал/i,
+        );
 
         component.closeConfirmation();
         fixture.detectChanges();
@@ -519,22 +471,9 @@ describe('PlanningTabComponent', () => {
         expect(recurringDialog?.hasAttribute('inert')).toBe(false);
     });
 
-    it('loads only the API required by the selected compact view', () => {
-        api.getBudgets.mockClear();
-        api.getRecurringTransactions.mockClear();
-
-        fixture.componentRef.setInput('view', 'recurring');
+    it('loads the recurring schedule once on first render', () => {
         fixture.detectChanges();
-
-        expect(api.getBudgets).not.toHaveBeenCalled();
+        fixture.detectChanges();
         expect(api.getRecurringTransactions).toHaveBeenCalledTimes(1);
-
-        api.getBudgets.mockClear();
-        api.getRecurringTransactions.mockClear();
-        fixture.componentRef.setInput('view', 'budgets');
-        fixture.detectChanges();
-
-        expect(api.getBudgets).toHaveBeenCalledTimes(1);
-        expect(api.getRecurringTransactions).not.toHaveBeenCalled();
     });
 });

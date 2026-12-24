@@ -36,13 +36,6 @@ app-home-page {
     font-size: 0.875rem;
     line-height: 1.18;
 }
-.home-page ms-button.ms-btn-icon.section-add-button {
-    width: var(--section-add-size);
-    height: var(--section-add-size);
-    min-width: var(--section-add-size);
-    min-height: var(--section-add-size);
-    padding: 0;
-}
 .home-page ms-button.ms-btn .ms-btn__content {
     min-width: 0;
 }

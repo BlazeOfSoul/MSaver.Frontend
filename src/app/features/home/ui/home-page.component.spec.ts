@@ -196,6 +196,7 @@ describe('HomePageComponent', () => {
         updateAccount: ReturnType<typeof vi.fn>;
         deleteAccount: ReturnType<typeof vi.fn>;
         deleteCategory: ReturnType<typeof vi.fn>;
+        updateCategory: ReturnType<typeof vi.fn>;
         createCategory: ReturnType<typeof vi.fn>;
         createTag: ReturnType<typeof vi.fn>;
         deleteTag: ReturnType<typeof vi.fn>;
@@ -303,6 +304,7 @@ describe('HomePageComponent', () => {
             updateAccount: vi.fn(() => of('account-id')),
             deleteAccount: vi.fn(() => of('account-id')),
             deleteCategory: vi.fn(() => of('category-id')),
+            updateCategory: vi.fn(() => of('food-id')),
             createCategory: vi.fn(() => of('category-id')),
             createTag: vi.fn(() => of('tag-id')),
             deleteTag: vi.fn(() => of('tag-id')),
@@ -418,7 +420,6 @@ describe('HomePageComponent', () => {
 
         let planningHosts = fixture.debugElement.queryAll(By.directive(PlanningTabComponent));
         expect(planningHosts).toHaveLength(1);
-        expect(planningHosts[0].componentInstance.view()).toBe('recurring');
         expect(planningHosts[0].componentInstance.embedded()).toBe(true);
 
         fixture.componentInstance.setActiveTab('analytics');
@@ -429,8 +430,13 @@ describe('HomePageComponent', () => {
         planningHosts = fixture.debugElement.queryAll(By.directive(PlanningTabComponent));
         expect(planningHosts).toHaveLength(0);
         expect(host.querySelector('ms-analytics-tab')).not.toBeNull();
+        host.querySelector<HTMLButtonElement>('#analytics-tab-plan')!.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(host.querySelector('ms-expense-plan')).not.toBeNull();
         expect(fixture.componentInstance.activeTabDescription()).toBe(
-            'Экспорт операций и графики по доходам, расходам и годовому движению.',
+            'План расходов, графики доходов и расходов и экспорт операций.',
         );
 
         fixture.componentInstance.setActiveTab('categories');
@@ -441,16 +447,9 @@ describe('HomePageComponent', () => {
         expect(host.querySelector('ms-categories-tab')).not.toBeNull();
         expect(fixture.debugElement.queryAll(By.directive(PlanningTabComponent))).toHaveLength(0);
 
-        host.querySelector<HTMLButtonElement>('[data-testid="category-subtab-budgets"]')?.click();
-        fixture.detectChanges();
-        await fixture.whenStable();
-        fixture.detectChanges();
-
-        planningHosts = fixture.debugElement.queryAll(By.directive(PlanningTabComponent));
-        expect(planningHosts).toHaveLength(1);
-        expect(planningHosts[0].componentInstance.view()).toBe('budgets');
+        expect(host.querySelector('[data-testid="category-subtab-budgets"]')).toBeNull();
         expect(fixture.componentInstance.activeTabDescription()).toBe(
-            'Бюджеты и управление категориями доходов, расходов и тегами аналитики.',
+            'Категории доходов и расходов, их порядок и теги аналитики.',
         );
 
         fixture.componentInstance.setActiveTab('accounts');
@@ -6232,6 +6231,48 @@ describe('HomePageComponent', () => {
 
         expect(homeApi.getTags).toHaveBeenCalledTimes(1);
         expect(homeApi.getTagById).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves the category type and updates loaded operations only after a successful edit', () => {
+        const food: CategoryResponse = {
+            id: 'food-id',
+            name: 'Food',
+            type: 'Debit',
+            color: '#ff6f91',
+        };
+        homeApi.getAccounts.mockReturnValue(of(page([account()])));
+        homeApi.getCategories.mockReturnValue(
+            of(page([food, { ...food, id: 'system', isSystem: true }])),
+        );
+        homeApi.getTransactions.mockReturnValue(
+            of(page([transaction('one', account(), food, -12)])),
+        );
+        fixture = TestBed.createComponent(HomePageComponent);
+        fixture.detectChanges();
+        const dashboard = fixture.componentInstance.dashboard;
+        dashboard.setActiveTab('categories');
+        const draft = { id: food.id, name: ' Groceries ', color: '#112233' };
+        dashboard.updateCategory({ ...draft, id: 'system' });
+        expect(homeApi.updateCategory).not.toHaveBeenCalled();
+        homeApi.updateCategory.mockReturnValueOnce(throwError(() => new Error('offline')));
+        dashboard.updateCategory(draft);
+        expect(dashboard.categorySaveError()).toBeTruthy();
+        expect(dashboard.expenseCategories()[0].name).toBe('Food');
+        dashboard.updateCategory(draft);
+        expect(homeApi.updateCategory).toHaveBeenCalledWith('food-id', {
+            name: 'Groceries',
+            color: '#112233',
+            type: 'Debit',
+        });
+        expect(dashboard.categorySaveError()).toBe('');
+        expect(dashboard.transactions()[0]).toMatchObject({
+            category: 'Groceries',
+            categoryId: 'food-id',
+            categoryColor: '#112233',
+        });
+        expect(dashboard.expenseCategories().find((item) => item.id === food.id)?.name).toBe(
+            'Groceries',
+        );
     });
 
     it('refreshes categories after creating a category without reloading the whole dashboard', () => {

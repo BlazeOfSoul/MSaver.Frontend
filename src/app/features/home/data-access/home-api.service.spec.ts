@@ -37,6 +37,25 @@ describe('HomeApiService', () => {
         const restore = httpMock.expectOne(`${environment.apiUrl}/Accounts/travel/restore`);
         expect(restore.request.method).toBe('POST');
         restore.flush('travel');
+
+        service.deleteArchivedAccount('travel').subscribe();
+        const remove = httpMock.expectOne(environment.apiUrl + '/Accounts/travel/permanent');
+        expect(remove.request.method).toBe('DELETE');
+        remove.flush('travel');
+    });
+
+    it('sends only the chosen previous amounts for a single target month', () => {
+        const payload = {
+            year: 2027,
+            month: 1,
+            accountId: 'main',
+            items: [{ categoryId: 'food', amount: 20 }],
+        };
+        service.copyPreviousBudgets(payload).subscribe();
+        const copy = httpMock.expectOne(environment.apiUrl + '/Budgets/copy-previous');
+        expect(copy.request.method).toBe('POST');
+        expect(copy.request.body).toEqual(payload);
+        copy.flush(1);
     });
 
     it('updates a schedule through PUT while preserving its active state and monthly anchor', () => {
@@ -59,6 +78,15 @@ describe('HomeApiService', () => {
         expect(request.request.method).toBe('PUT');
         expect(request.request.body).toEqual(payload);
         request.flush({ id: 'recurring-id', ...payload });
+    });
+
+    it('updates the existing category by id with its name, color and type', () => {
+        const changes = { name: 'Дом', type: 'Debit' as const, color: '#123456' };
+        service.updateCategory('rent-id', changes).subscribe();
+        const request = httpMock.expectOne(environment.apiUrl + '/Categories/rent-id');
+        expect(request.request.method).toBe('PUT');
+        expect(request.request.body).toEqual(changes);
+        request.flush('rent-id');
     });
 
     it('loads the saved category order for the current user', () => {

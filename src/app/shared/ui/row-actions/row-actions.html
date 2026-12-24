@@ -1,0 +1,24 @@
+<button
+    #trigger
+    type="button"
+    class="row-actions-trigger"
+    [attr.data-testid]="triggerTestId()"
+    [attr.aria-label]="label()"
+    [attr.aria-expanded]="opened()"
+    [attr.aria-controls]="opened() ? menuId() : null"
+    [disabled]="disabled()"
+    (click)="toggle()"
+>
+    <span class="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+</button>
+@if (opened()) {
+<div
+    class="row-actions-popover"
+    role="group"
+    [id]="menuId()"
+    [class.row-actions-popover--above]="above()"
+    [attr.aria-label]="label()"
+>
+    <ng-content select="button[msRowAction]" />
+</div>
+}

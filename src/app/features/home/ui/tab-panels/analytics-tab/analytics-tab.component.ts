@@ -22,11 +22,12 @@ import {
     AnalyticsViewId,
     AnalyticsViewOption,
 } from '../../components/analytics-overview-panel/analytics-overview-panel.component';
+import { ExpensePlanComponent } from '../../components/expense-plan/expense-plan.component';
 import { ChartCardComponent } from '../../components/chart-card/chart-card.component';
-import { Button } from '../../../../../shared/ui/button/button';
 import { MsSelectOption, SelectComponent } from '../../../../../shared/ui/select/select';
 import { TransactionResponse } from '../../../data-access/home-api.models';
 import {
+    AccountBalanceItem,
     AnalyticsCategoryMonthTable,
     AnalyticsDailyExpenses,
     HomeChartDataset,
@@ -59,8 +60,8 @@ import {
     standalone: true,
     imports: [
         AnalyticsDailyExpensesComponent,
-        Button,
         ChartCardComponent,
+        ExpensePlanComponent,
         AnalyticsMonthTableComponent,
         AnalyticsOverviewPanelComponent,
         SelectComponent,
@@ -101,21 +102,22 @@ export class AnalyticsTabComponent {
     selectedAccountId = input.required<string>();
     selectedMonth = input.required<Date>();
     transactions = input.required<ReadonlyArray<TransactionResponse>>();
+    accounts = input<ReadonlyArray<AccountBalanceItem>>([]);
+    yearTransactions = input<ReadonlyArray<TransactionResponse>>([]);
     transactionsLoading = input(false);
     debtDetails = input<ReadonlyArray<DebtDetailItem>>([]);
     readonly selectedDebtDetail = signal<DebtDetailSelection | null>(null);
 
     accountChange = output<string>();
     viewChange = output<AnalyticsViewId>();
-    dailyExpenseMonthChange = output<number>();
     readonly activeView = signal<AnalyticsViewId>('monthly');
-    protected readonly dailyExpensesExpanded = signal(false);
     readonly selectedTagExpenseId = signal('all');
     readonly tagChartType = signal<HomeChartType>('doughnut');
     readonly tagChartLimit = signal<AnalyticsTagChartLimit>('10');
 
     readonly analyticsViews: ReadonlyArray<AnalyticsViewOption> = [
         { id: 'monthly', label: 'Месяц', icon: 'calendar_month' },
+        { id: 'plan', label: 'План', icon: 'savings' },
         { id: 'yearly', label: 'Год', icon: 'query_stats' },
         { id: 'tables', label: 'Таблицы', icon: 'table_chart' },
     ];
@@ -313,11 +315,6 @@ export class AnalyticsTabComponent {
     setActiveView(value: AnalyticsViewId): void {
         this.activeView.set(value);
         this.viewChange.emit(value);
-    }
-
-    protected showDailyExpenseMonth(index: number): void {
-        this.dailyExpenseMonthChange.emit(index);
-        this.dailyExpensesExpanded.set(true);
     }
 }
 

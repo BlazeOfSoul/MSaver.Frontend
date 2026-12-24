@@ -91,6 +91,10 @@ export class HomeApiService {
         return this.http.delete<string>(`${this.baseUrl}/Accounts/${accountId}`);
     }
 
+    deleteArchivedAccount(accountId: string): Observable<string> {
+        return this.http.delete<string>(`${this.baseUrl}/Accounts/${accountId}/permanent`);
+    }
+
     restoreAccount(accountId: string): Observable<string> {
         return this.http.post<string>(`${this.baseUrl}/Accounts/${accountId}/restore`, null);
     }
@@ -122,6 +126,10 @@ export class HomeApiService {
 
     createCategory(payload: CreateCategoryRequest): Observable<string> {
         return this.http.post<string>(`${this.baseUrl}/Categories`, payload);
+    }
+
+    updateCategory(categoryId: string, payload: CreateCategoryRequest): Observable<string> {
+        return this.http.put<string>(`${this.baseUrl}/Categories/${categoryId}`, payload);
     }
 
     getCategoryOrder(): Observable<CategoryOrderResponse> {
@@ -255,6 +263,15 @@ export class HomeApiService {
             .set('month', month)
             .set('timeZoneId', timeZoneId);
         return this.http.get<GetBudgetsResponse>(`${this.baseUrl}/Budgets`, { params });
+    }
+
+    copyPreviousBudgets(payload: {
+        accountId: string;
+        year: number;
+        month: number;
+        items: { categoryId: string; amount: number }[];
+    }): Observable<number> {
+        return this.http.post<number>(this.baseUrl + '/Budgets/copy-previous', payload);
     }
 
     upsertBudget(payload: UpsertBudgetRequest): Observable<unknown> {

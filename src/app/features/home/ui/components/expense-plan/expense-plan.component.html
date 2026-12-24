@@ -1,0 +1,338 @@
+@if (budgets.error()) {
+    <div class="plan" role="alert">
+        Не удалось загрузить план на месяц.
+        <ms-button variant="neutral" (onClick)="budgets.reload()">Попробовать снова</ms-button>
+    </div>
+} @else if (budgets.isLoading() && !budgets.hasValue()) {
+    <p role="status">Загружаем план…</p>
+} @else {
+    @for (plan of plans(); track plan.account.id) {
+        @let currency = plan.account.currencyCode;
+        <article class="plan" [attr.aria-label]="'План расходов · ' + plan.account.name">
+            <header>
+                <div>
+                    <h2>{{ title() }}</h2>
+                    <p>{{ plan.account.name }} · {{ month().getFullYear() }}</p>
+                </div>
+                @if (plan.available.length) {
+                    <div class="plan-actions">
+                        <ms-button
+                            size="sm"
+                            (onClick)="open(plan)"
+                            [disabled]="budgets.isLoading()"
+                        >
+                            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                            Добавить категорию
+                        </ms-button>
+                        <ms-button
+                            size="sm"
+                            appearance="quiet-outline"
+                            (onClick)="startCopy(plan)"
+                            [disabled]="budgets.isLoading()"
+                        >
+                            <span class="material-symbols-outlined" aria-hidden="true"
+                                >content_copy</span
+                            >
+                            {{ copyLabel() }}
+                        </ms-button>
+                    </div>
+                }
+            </header>
+            @if (categories().length) {
+                <p class="scope">У каждого месяца свой план. Суммы не переносятся автоматически.</p>
+            }
+            @if (copyResult(); as result) {
+                @if (result.id === plan.account.id) {
+                    <p class="scope" role="status">
+                        @if (result.count) {
+                            Скопировано {{ result.count }} из {{ result.selected }}. Уже заданные
+                            суммы сохранены.
+                        } @else {
+                            Все выбранные категории уже есть в плане. Суммы сохранены.
+                        }
+                    </p>
+                }
+            }
+            @if (plan.planned) {
+                <div class="summary">
+                    <div>
+                        План<strong>{{ money(plan.planned, currency) }}</strong>
+                    </div>
+                    <div>
+                        Потрачено<strong>{{ money(plan.spent, currency) }}</strong>
+                    </div>
+                    <div>
+                        {{ plan.remaining < 0 ? 'Перерасход' : 'Осталось' }}
+                        <strong class="balance" [class.over]="plan.remaining < 0">
+                            {{ money(abs(plan.remaining), currency) }}
+                        </strong>
+                    </div>
+                </div>
+                <div class="notice">
+                    @if (plan.average !== null) {
+                        <p>
+                            Обычно за месяц <strong>{{ money(plan.average, currency) }}</strong>
+                            @if (plan.planned !== plan.average) {
+                                · План на
+                                {{ money(abs(plan.planned - plan.average), currency) }}
+                                {{ plan.planned > plan.average ? 'выше' : 'ниже' }} среднего
+                            }
+                        </p>
+                    }
+                    @if (plan.unplanned) {
+                        <p>
+                            Потрачено без плана
+                            <strong>{{ money(plan.unplanned, currency) }}</strong>
+                        </p>
+                    }
+                </div>
+            } @else if (!categories().length) {
+                <p>Сначала добавьте категорию расходов в разделе «Категории».</p>
+            } @else if (plan.average !== null || plan.spent) {
+                <p>
+                    @if (plan.average !== null) {
+                        В среднем за месяц вы тратите {{ money(plan.average, currency) }}.
+                    }
+                    @if (plan.spent) {
+                        Уже потрачено {{ money(plan.spent, currency) }}.
+                    }
+                </p>
+            }
+
+            @if (plan.visibleRows.length) {
+                <div class="row heading" aria-hidden="true">
+                    <span>Категория</span><span>В среднем</span><span>План</span> <span>Факт</span
+                    ><span>Остаток</span>
+                </div>
+                @for (row of plan.visibleRows; track row.category.id; let index = $index) {
+                    @if (index === plan.plannedCount) {
+                        <h3>Без плана</h3>
+                    }
+                    <button
+                        class="row"
+                        type="button"
+                        [disabled]="budgets.isLoading()"
+                        (click)="open(plan, row)"
+                        [style.--category]="row.category.color"
+                    >
+                        <span class="label"
+                            ><span class="sr-only">{{
+                                row.planned ? 'Изменить план' : 'Добавить в план'
+                            }}</span>
+                            <i></i>{{ row.category.name }}
+                            @if (row.planned) {
+                                <span class="track" aria-hidden="true"
+                                    ><span [style.width.%]="row.progress"></span
+                                ></span>
+                            }
+                        </span>
+                        <span class="average"
+                            ><small>В среднем</small
+                            >{{ row.average ? money(row.average, currency) : '—' }}</span
+                        >
+                        <span
+                            ><small>План</small
+                            >{{ row.planned ? money(row.planned, currency) : '—' }}</span
+                        >
+                        <span><small>Факт</small>{{ money(row.spent, currency) }}</span>
+                        @if (row.planned) {
+                            <span [class.over]="row.remaining < 0">
+                                <small>Остаток</small>{{ money(row.remaining, currency) }}
+                            </span>
+                        } @else {
+                            <span class="add">В план</span>
+                        }
+                        <span class="material-symbols-outlined action" aria-hidden="true">{{
+                            row.planned ? 'edit' : 'add'
+                        }}</span>
+                    </button>
+                }
+                <p class="note">
+                    @if (plan.months) {
+                        В расчёте среднего учтены только прошлые месяцы с расходами по этому счёту
+                        за {{ month().getFullYear() }} год ({{ plan.months }} мес.).
+                    } @else {
+                        Среднее появится, когда за этот год будут расходы за прошлые месяцы.
+                    }
+                </p>
+            }
+        </article>
+    } @empty {
+        <p>Для планирования добавьте счёт.</p>
+    }
+}
+
+@if (copying(); as plan) {
+    @let currency = plan.account.currencyCode;
+    <ms-dialog-shell (closed)="close()">
+        <section class="editor" role="dialog" aria-modal="true" aria-labelledby="copy-title">
+            <div>
+                <h2 id="copy-title">Какие суммы перенести?</h2>
+                <p>{{ plan.account.name }}</p>
+                <p class="copy-period">
+                    <span>{{ previousPeriod() }}</span> → <span>{{ period() }}</span>
+                </p>
+            </div>
+            @if (previousBudgets.error()) {
+                <p role="alert" class="over">Не удалось загрузить прошлый план.</p>
+            } @else if (previousBudgets.isLoading()) {
+                <p role="status">Загружаем прошлый план…</p>
+            } @else if (choices().length) {
+                @if (plan.planned) {
+                    <p>Категории, для которых вы уже задали суммы, пропущены.</p>
+                }
+                <div class="choices">
+                    @for (item of choices(); track item.categoryId) {
+                        <label>
+                            <input
+                                type="checkbox"
+                                [checked]="selected().includes(item.categoryId)"
+                                [disabled]="saving()"
+                                (change)="toggle(item.categoryId)"
+                            />
+                            <span>{{ item.categoryName }}</span>
+                            <strong>{{ money(item.amount, currency) }}</strong>
+                        </label>
+                    }
+                </div>
+                <div class="copy-total">
+                    <span>Выбрано {{ selection().length }} из {{ choices().length }}</span>
+                    <strong>{{ money(total(), currency) }}</strong>
+                </div>
+            } @else {
+                <p>
+                    @if (hasPreviousPlan()) {
+                        Все категории прошлого месяца уже добавлены. Их суммы можно изменить в
+                        плане.
+                    } @else {
+                        Нет сумм для переноса. В прошлом месяце у этого счёта не было плана.
+                    }
+                </p>
+            }
+            @if (error()) {
+                <p class="over" role="alert">{{ error() }}</p>
+            }
+            <footer>
+                <ms-button
+                    variant="neutral"
+                    appearance="ghost"
+                    [disabled]="saving()"
+                    (onClick)="close()"
+                    >Отмена</ms-button
+                >
+                @if (previousBudgets.error()) {
+                    <ms-button (onClick)="previousBudgets.reload()">Повторить</ms-button>
+                } @else if (!previousBudgets.isLoading() && !choices().length) {
+                    <ms-button (onClick)="close(); open(plan)">Добавить вручную</ms-button>
+                } @else {
+                    <ms-button
+                        [disabled]="!selection().length"
+                        [loading]="saving()"
+                        (onClick)="copy()"
+                        >Скопировать</ms-button
+                    >
+                }
+            </footer>
+        </section>
+    </ms-dialog-shell>
+}
+
+@if (editor(); as draft) {
+    @let currency = draft.plan.account.currencyCode;
+    <ms-dialog-shell (closed)="close()">
+        <form
+            class="editor"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="plan-title"
+            (ngSubmit)="save()"
+        >
+            <div>
+                <h2 id="plan-title">{{ removing() ? 'Убрать из плана?' : title() }}</h2>
+                <p>{{ draft.plan.account.name }} · {{ period() }}</p>
+            </div>
+            @if (draft.row?.planned) {
+                <strong>{{ draft.row?.category?.name }}</strong>
+            } @else {
+                <ms-select
+                    label="Категория"
+                    [contained]="true"
+                    [searchable]="options().length > 8"
+                    [options]="options()"
+                    [value]="draft.row?.category?.id ?? ''"
+                    placeholder="Выберите категорию"
+                    [disabled]="saving()"
+                    (valueChange)="selectCategory(draft.plan, $event)"
+                />
+            }
+            @if (removing()) {
+                <p>Сумма исчезнет только из плана на этот месяц. Все операции сохранятся.</p>
+            } @else {
+                <div>
+                    <label for="expense-plan-amount">Сумма на месяц, {{ currency }}</label>
+                    <ms-input
+                        [id]="'expense-plan-amount'"
+                        name="amount"
+                        inputMode="decimal"
+                        placeholder="0"
+                        [disabled]="saving()"
+                        [ngModel]="amount()"
+                        (ngModelChange)="amount.set($event); error.set('')"
+                    />
+                </div>
+                @if (draft.row; as row) {
+                    <div class="reference">
+                        <p>
+                            Уже потрачено <strong>{{ money(row.spent, currency) }}</strong>
+                        </p>
+                        @if (row.average) {
+                            <p>
+                                В среднем за {{ draft.plan.months }} мес.
+                                <strong>{{ money(row.average, currency) }}</strong>
+                            </p>
+                            <ms-button
+                                variant="success"
+                                appearance="ghost"
+                                size="sm"
+                                [disabled]="saving()"
+                                (onClick)="useAverage(row.average)"
+                            >
+                                Взять среднее
+                            </ms-button>
+                        }
+                    </div>
+                }
+                @if (draft.row?.planned) {
+                    <ms-button
+                        variant="danger"
+                        appearance="ghost"
+                        size="sm"
+                        [disabled]="saving()"
+                        (onClick)="removing.set(true); error.set('')"
+                        >Убрать из плана</ms-button
+                    >
+                }
+            }
+            @if (error()) {
+                <p class="over" role="alert">{{ error() }}</p>
+            }
+            <footer>
+                <ms-button
+                    variant="neutral"
+                    appearance="ghost"
+                    [disabled]="saving()"
+                    (onClick)="close()"
+                    >Отмена</ms-button
+                >
+                <ms-button
+                    type="submit"
+                    [variant]="removing() ? 'danger' : 'primary'"
+                    [disabled]="!draft.row"
+                    [loading]="saving()"
+                >
+                    {{ removing() ? 'Убрать' : 'Сохранить' }}
+                </ms-button>
+            </footer>
+        </form>
+    </ms-dialog-shell>
+}

@@ -80,6 +80,23 @@ describe('AccountsTabComponent', () => {
             accounts: [account({ id: 'travel', name: 'Отпуск' })],
         });
         fixture.detectChanges();
+        const remove = vi.fn();
+        component.deleteArchivedAccount.subscribe(remove);
+        const deleteButton = host.querySelector<HTMLButtonElement>(
+            '[aria-label="Удалить счёт «Отпуск» навсегда"]',
+        )!;
+        deleteButton.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLElement>('[role=alertdialog] ms-button')!.click();
+        fixture.detectChanges();
+        expect(host.querySelector('[role=alertdialog]')).toBeNull();
+        deleteButton.click();
+        fixture.detectChanges();
+        expect(remove).not.toHaveBeenCalled();
+        host.querySelector<HTMLElement>('[role=alertdialog] ms-button.ms-btn-danger')!.click();
+        expect(remove).toHaveBeenCalledExactlyOnceWith('travel');
+        host.querySelector<HTMLElement>('[role=alertdialog] ms-button')!.click();
+        fixture.detectChanges();
         expect(host.textContent).toContain('100,00 Br');
         const button = host.querySelector<HTMLButtonElement>(
             '[aria-label="Вернуть счёт «Отпуск»"]',
@@ -188,7 +205,7 @@ describe('AccountsTabComponent', () => {
         expect(host.querySelectorAll('ms-chart-card')).toHaveLength(1);
         expect(component.selectedBalanceChart()?.balance).toBe(650);
 
-        const buttons = host.querySelectorAll<HTMLButtonElement>('.account-currencies button');
+        const buttons = host.querySelectorAll<HTMLElement>('.account-currencies ms-button');
         buttons[1].click();
         fixture.detectChanges();
         expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
@@ -244,7 +261,7 @@ describe('AccountsTabComponent', () => {
         fixture.componentRef.setInput('accounts', accounts.slice(0, 4));
         fixture.detectChanges();
         expect(host.querySelector('.account-currency-select')).toBeNull();
-        expect(host.querySelectorAll('.account-currencies button')).toHaveLength(4);
+        expect(host.querySelectorAll('.account-currencies ms-button')).toHaveLength(4);
         expect(
             host.querySelector('.account-currencies [aria-pressed="true"]')?.textContent,
         ).toContain('EUR');

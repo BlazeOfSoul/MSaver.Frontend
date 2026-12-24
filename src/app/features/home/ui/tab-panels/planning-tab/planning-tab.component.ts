@@ -1,10 +1,9 @@
-import { shouldOpenRowActionsAbove } from '../../../../../shared/ui/row-actions/row-actions-position';
+import { RowActions, RowAction } from '../../../../../shared/ui/row-actions/row-actions';
 import { NgTemplateOutlet } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
     ElementRef,
-    HostListener,
     computed,
     effect,
     inject,
@@ -14,7 +13,7 @@ import {
     viewChild,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { finalize, timer } from 'rxjs';
+import { finalize, Observable, timer } from 'rxjs';
 import { PwaPushNotificationService } from '../../../../../core/push/pwa-push-notification.service';
 import { DateTimePickerComponent } from '../../../../../shared/ui/date-time-picker/date-time-picker';
 import { DialogShellComponent } from '../../../../../shared/ui/dialog-shell/dialog-shell';
@@ -23,18 +22,16 @@ import { Button } from '../../../../../shared/ui/button/button';
 import { InputComponent } from '../../../../../shared/ui/input/input';
 import { MsSelectOption, SelectComponent } from '../../../../../shared/ui/select/select';
 import {
-    BudgetItemResponse,
     CreateRecurringTransactionRequest,
     RecurrenceFrequency,
     RecurringTransactionResponse,
 } from '../../../data-access/home-api.models';
 import { HomeApiService } from '../../../data-access/home-api.service';
 import { CategoryBreakdownItem } from '../../home-page.models';
-import { formatMoney, resolveCurrencyPrecision } from '../../home-formatters';
+import { formatMoney } from '../../home-formatters';
 import { deviceTimeZone, localInputToUtc, toLocalDateTimeInputValue } from './planning-time.utils';
 
 type RecurringKind = 'expense' | 'income';
-type PlanningView = 'budgets' | 'recurring';
 
 interface PendingConfirmation {
     title: string;
@@ -48,6 +45,8 @@ interface PendingConfirmation {
     selector: 'ms-planning-tab',
     standalone: true,
     imports: [
+        RowActions,
+        RowAction,
         NgTemplateOutlet,
         ReactiveFormsModule,
         Button,
@@ -63,16 +62,12 @@ interface PendingConfirmation {
         './planning-tab.part-4.css',
         './planning-tab.part-5.css',
         './planning-tab.part-6.css',
-        './planning-tab.budgets.css',
         './planning-tab.recurring-controls.css',
         './planning-tab.recurring-list.css',
-        '../../../../../shared/ui/row-actions/row-actions.css',
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanningTabComponent {
-    readonly planMenu = signal('');
-    readonly planMenuAbove = signal(false);
     private confirmationTrigger: HTMLElement | null = null;
     private readonly monthDay = new Intl.DateTimeFormat('ru-RU', {
         day: 'numeric',
@@ -101,31 +96,6 @@ export class PlanningTabComponent {
         return this.hoursMinutes.format(new Date(iso));
     }
 
-    togglePlanMenu(id: string, button: HTMLElement): void {
-        if (this.planMenu() === id) {
-            this.planMenu.set('');
-            return;
-        }
-        this.planMenuAbove.set(shouldOpenRowActionsAbove(button, 2));
-        this.planMenu.set(id);
-    }
-    @HostListener('document:click', ['$event'])
-    dismissPlanMenu(event: Event): void {
-        if (this.planMenu() && event.target instanceof Element && !event.target.closest('.combo-plan-actions'))
-            this.planMenu.set('');
-    }
-    leavePlanActions(event: FocusEvent, group: HTMLElement): void {
-        const next = event.relatedTarget;
-        if (!(next instanceof Node) || !group.contains(next)) this.planMenu.set('');
-    }
-
-    escapePlanMenu(event: Event, id: string, trigger: HTMLElement): void {
-        if (this.planMenu() !== id) return;
-        event.stopPropagation();
-        this.planMenu.set('');
-        trigger.focus();
-    }
-
     readonly formShown = signal(false);
     toggleRecurringForm(): void {
         if (this.editingRecurring()) this.cancelRecurringEdit();
@@ -141,20 +111,15 @@ export class PlanningTabComponent {
 
     private readonly api = inject(HomeApiService);
     private readonly pushNotifications = inject(PwaPushNotificationService);
-    private budgetRequestId = 0;
     private recurringRequestId = 0;
 
-    month = input.required<Date>();
-    view = input<PlanningView>('budgets');
     embedded = input(false);
     accounts = input.required<ReadonlyArray<MsSelectOption>>();
     expenseCategories = input.required<ReadonlyArray<CategoryBreakdownItem>>();
     incomeCategories = input.required<ReadonlyArray<CategoryBreakdownItem>>();
     transactionsChanged = output<void>();
 
-    readonly budgets = signal<ReadonlyArray<BudgetItemResponse>>([]);
     readonly recurringTransactions = signal<ReadonlyArray<RecurringTransactionResponse>>([]);
-    readonly budgetLoading = signal(false);
     readonly recurringLoading = signal(false);
     readonly saving = signal(false);
     readonly message = signal('');
@@ -163,10 +128,7 @@ export class PlanningTabComponent {
     private readonly recurringForm = viewChild<ElementRef<HTMLElement>>('recurringForm');
     readonly pendingConfirmation = signal<PendingConfirmation | null>(null);
     readonly currentTime = signal(Date.now());
-    readonly Math = Math;
 
-    readonly budgetAccountId = signal('');
-    readonly budgetCategoryId = signal('');
     readonly recurringAccountId = signal('');
     readonly recurringCategoryId = signal('');
     readonly recurringKind = signal<RecurringKind>('expense');
@@ -175,7 +137,6 @@ export class PlanningTabComponent {
     readonly recurringDateTime = signal(toLocalDateTimeInputValue(new Date()));
     readonly recurringDateTimeValid = signal(true);
 
-    readonly budgetAmount = new FormControl('', { nonNullable: true });
     readonly recurringAmount = new FormControl('', { nonNullable: true });
     readonly recurringDescription = new FormControl('', { nonNullable: true });
 
@@ -218,10 +179,6 @@ export class PlanningTabComponent {
 
     constructor() {
         effect((onCleanup) => {
-            if (this.view() !== 'recurring') {
-                return;
-            }
-
             const clock = timer(0, PlanningTabComponent.CLOCK_REFRESH_INTERVAL_MS).subscribe(() =>
                 this.currentTime.set(Date.now()),
             );
@@ -229,31 +186,9 @@ export class PlanningTabComponent {
         });
 
         effect(() => {
-            const view = this.view();
-            if (view !== 'recurring') {
-                this.recurringDialogOpen.set(false);
-            }
-            if (this.embedded()) {
-                this.recurringDialogOpen.set(false);
-            }
-
-            if (view === 'budgets') {
-                this.loadBudgetsForSelectedMonth();
-                return;
-            }
-
-            if (view === 'recurring') {
-                this.loadRecurringTransactions();
-            }
+            if (this.embedded()) this.recurringDialogOpen.set(false);
+            this.loadRecurringTransactions();
         });
-    }
-
-    setBudgetAccount(value: string): void {
-        this.budgetAccountId.set(value);
-    }
-
-    setBudgetCategory(value: string): void {
-        this.budgetCategoryId.set(value);
     }
 
     setRecurringAccount(value: string): void {
@@ -289,9 +224,7 @@ export class PlanningTabComponent {
     }
 
     openRecurringPlanning(): void {
-        if (this.view() === 'recurring') {
-            this.recurringDialogOpen.set(true);
-        }
+        this.recurringDialogOpen.set(true);
     }
 
     closeRecurringPlanning(): void {
@@ -302,7 +235,6 @@ export class PlanningTabComponent {
 
     editRecurringTransaction(item: RecurringTransactionResponse): void {
         if (this.saving()) return;
-        this.planMenu.set('');
         this.editingRecurring.set(item);
         this.recurringAccountId.set(item.accountId);
         this.recurringKind.set(item.amount < 0 ? 'expense' : 'income');
@@ -338,7 +270,10 @@ export class PlanningTabComponent {
         this.pendingConfirmation.set(null);
         const trigger = this.confirmationTrigger;
         this.confirmationTrigger = null;
-        if (trigger) requestAnimationFrame(() => { if (trigger.isConnected) trigger.focus(); });
+        if (trigger)
+            requestAnimationFrame(() => {
+                if (trigger.isConnected) trigger.focus();
+            });
     }
 
     confirmPendingAction(): void {
@@ -350,55 +285,6 @@ export class PlanningTabComponent {
         this.pendingConfirmation.set(null);
         this.confirmationTrigger = null;
         confirmation.action();
-    }
-
-    saveBudget(): void {
-        const amount = parseMoneyInputAmount(this.budgetAmount.value);
-        const accountId = this.budgetAccountId();
-        const categoryId = this.budgetCategoryId();
-
-        if (!accountId || !categoryId || !Number.isFinite(amount) || amount <= 0) {
-            this.message.set('Выберите счёт, категорию и укажите лимит больше нуля.');
-            return;
-        }
-
-        const month = this.month();
-        this.save(
-            this.api.upsertBudget({
-                accountId,
-                categoryId,
-                year: month.getFullYear(),
-                month: month.getMonth() + 1,
-                amount,
-                timeZoneId: deviceTimeZone(),
-            }),
-            () => {
-                this.budgetAmount.setValue('');
-                this.message.set('Бюджет сохранён.');
-                this.loadBudgets();
-            },
-        );
-    }
-
-    deleteBudget(item: BudgetItemResponse): void {
-        const month = this.month();
-        this.requestConfirmation(
-            'Удалить бюджет?',
-            `Лимит категории «${item.categoryName}» по счёту «${item.accountName}» за выбранный месяц будет удалён.`,
-            'Удалить',
-            true,
-            () => {
-                this.save(
-                    this.api.deleteBudget({
-                        accountId: item.accountId,
-                        categoryId: item.categoryId,
-                        year: month.getFullYear(),
-                        month: month.getMonth() + 1,
-                    }),
-                    () => this.loadBudgets(),
-                );
-            },
-        );
     }
 
     async saveRecurringTransaction(): Promise<void> {
@@ -505,7 +391,6 @@ export class PlanningTabComponent {
 
     deleteRecurringTransaction(item: RecurringTransactionResponse, trigger?: HTMLElement): void {
         this.confirmationTrigger = trigger ?? null;
-        this.planMenu.set('');
         this.requestConfirmation(
             `Удалить расписание «${item.description || item.categoryName}»?`,
             'Новые повторения прекратятся. Уже добавленные операции останутся в журнале.',
@@ -522,14 +407,6 @@ export class PlanningTabComponent {
 
     formatAmount(value: number, currencyCode: string): string {
         return formatMoney(value, currencyCode);
-    }
-
-    formatBudgetSpent(value: number, currencyCode: string): string {
-        const precision = resolveCurrencyPrecision(currencyCode);
-        return new Intl.NumberFormat('ru-RU', {
-            minimumFractionDigits: precision,
-            maximumFractionDigits: precision,
-        }).format(value);
     }
 
     formatOccurrence(value: string): string {
@@ -560,38 +437,6 @@ export class PlanningTabComponent {
             danger,
             action,
         });
-    }
-
-    private loadBudgets(): void {
-        const requestId = ++this.budgetRequestId;
-        const month = this.month();
-        this.budgetLoading.set(true);
-        this.api
-            .getBudgets(month.getFullYear(), month.getMonth() + 1, deviceTimeZone())
-            .pipe(
-                finalize(() => {
-                    if (requestId === this.budgetRequestId) {
-                        this.budgetLoading.set(false);
-                    }
-                }),
-            )
-            .subscribe({
-                next: (response) => {
-                    if (requestId === this.budgetRequestId) {
-                        this.budgets.set(response.items);
-                    }
-                },
-                error: () => {
-                    if (requestId === this.budgetRequestId) {
-                        this.message.set('Не удалось загрузить бюджеты. Повторите попытку.');
-                    }
-                },
-            });
-    }
-
-    private loadBudgetsForSelectedMonth(): void {
-        this.month();
-        this.loadBudgets();
     }
 
     private loadRecurringTransactions(): void {
@@ -634,7 +479,7 @@ export class PlanningTabComponent {
         }[status];
     }
 
-    private save(source: ReturnType<HomeApiService['upsertBudget']>, complete: () => void): void {
+    private save(source: Observable<unknown>, complete: () => void): void {
         this.saving.set(true);
         source.pipe(finalize(() => this.saving.set(false))).subscribe({
             next: complete,
