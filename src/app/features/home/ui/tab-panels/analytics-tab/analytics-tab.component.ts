@@ -104,6 +104,8 @@ export class AnalyticsTabComponent {
     transactions = input.required<ReadonlyArray<TransactionResponse>>();
     accounts = input<ReadonlyArray<AccountBalanceItem>>([]);
     yearTransactions = input<ReadonlyArray<TransactionResponse>>([]);
+    planCurrency = input('BYN');
+    accountRates = input<ReadonlyMap<string, number>>(new Map());
     transactionsLoading = input(false);
     debtDetails = input<ReadonlyArray<DebtDetailItem>>([]);
     readonly selectedDebtDetail = signal<DebtDetailSelection | null>(null);

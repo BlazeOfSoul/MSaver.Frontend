@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, Subject, throwError } from 'rxjs';
+import { of, Subject, tap, throwError } from 'rxjs';
 import { HomeApiService } from '../../../data-access/home-api.service';
 import { ExpensePlanComponent } from './expense-plan.component';
 
@@ -11,10 +11,11 @@ describe('ExpensePlanComponent', () => {
         copyPreviousBudgets: vi.fn(),
         upsertBudget: vi.fn(),
         deleteBudget: vi.fn(),
+        getTransactions: vi.fn(),
     };
     const category = { id: 'food', name: 'Продукты', color: '#336699', type: 'Debit' };
-    const account = { id: 'card', name: 'Карта', currencyCode: 'BYN' };
-    const limit = { accountId: 'card', categoryId: 'food', amount: 50 };
+    const account = { id: 'card', name: 'Карта', currencyCode: 'BYN', isPrimary: true };
+    const limit = { accountId: 'card', categoryId: 'food', currencyCode: 'BYN', amount: 50 };
     const action = (name: string) =>
         Array.from(host.querySelectorAll<HTMLElement>('ms-button'))
             .find((el) => el.textContent?.trim() === name)!
@@ -30,6 +31,7 @@ describe('ExpensePlanComponent', () => {
         api.getBudgets.mockReturnValue(of({ items: [limit] }));
         api.upsertBudget.mockReturnValue(of(null));
         api.deleteBudget.mockReturnValue(of(null));
+        api.getTransactions.mockReturnValue(of({ items: [], totalPages: 1 }));
         TestBed.configureTestingModule({
             imports: [ExpensePlanComponent],
             providers: [{ provide: HomeApiService, useValue: api }],
@@ -39,9 +41,10 @@ describe('ExpensePlanComponent', () => {
         fixture.componentRef.setInput('month', new Date(2024, 3, 1));
         fixture.componentRef.setInput('categories', [category]);
         fixture.componentRef.setInput('accounts', [account]);
-        fixture.componentRef.setInput('accountId', 'all');
+        fixture.componentRef.setInput('currency', 'BYN');
+        fixture.componentRef.setInput('rates', new Map());
         fixture.componentRef.setInput('transactions', [
-            { account, category, amount: -68.9, date: '2024-02-05T02:00:00Z' },
+            { account, category, amount: -206.7, date: '2024-02-05T02:00:00Z' },
         ]);
     });
 
@@ -85,7 +88,7 @@ describe('ExpensePlanComponent', () => {
         await render();
         host.querySelector<HTMLButtonElement>('button.row')!.click();
         await render();
-        action('Убрать из плана');
+        action('Убрать заданную сумму');
         await render();
         expect(api.deleteBudget).not.toHaveBeenCalled();
         api.getBudgets.mockReturnValue(of({ items: [] }));
@@ -97,11 +100,38 @@ describe('ExpensePlanComponent', () => {
             year: 2024,
             month: 4,
         });
-        expect(host.querySelector('.summary')).toBeNull();
+        expect(host.querySelector('.summary')?.textContent).toContain('68,90 Br');
         expect(host.textContent).toContain('Продукты');
     });
 
-    it('creates a plan from an unplanned category with a suggested amount', async () => {
+    it('keeps the existing limits if saving a consolidated plan fails', async () => {
+        const cash = { ...account, id: 'cash', isPrimary: false };
+        fixture.componentRef.setInput('accounts', [account, cash]);
+        api.getBudgets.mockReturnValue(
+            of({ items: [limit, { ...limit, accountId: 'cash', amount: 20 }] }),
+        );
+        const remove = vi.fn();
+        api.deleteBudget.mockReturnValue(of(null).pipe(tap(remove)));
+        api.upsertBudget.mockReturnValueOnce(throwError(() => new Error('offline')));
+        await render();
+        host.querySelector<HTMLButtonElement>('button.row')!.click();
+        await render();
+        expect(host.querySelector('input')?.value).toBe('70');
+        action('Сохранить');
+        await render();
+        expect(remove).not.toHaveBeenCalled();
+        expect(host.querySelector('[role=alert]')).not.toBeNull();
+        api.getBudgets.mockReturnValue(of({ items: [{ ...limit, amount: 70 }] }));
+        action('Сохранить');
+        await render();
+        expect(remove).toHaveBeenCalledOnce();
+        expect(api.deleteBudget).toHaveBeenCalledWith(
+            expect.objectContaining({ accountId: 'cash' }),
+        );
+        expect(host.querySelector('.summary')?.textContent).toContain('70,00 Br');
+    });
+
+    it('creates a manual override from the automatic average', async () => {
         api.getBudgets.mockReturnValue(of({ items: [] }));
         await render();
         host.querySelector<HTMLButtonElement>('button.row')!.click();
@@ -119,7 +149,7 @@ describe('ExpensePlanComponent', () => {
         expect(api.deleteBudget).not.toHaveBeenCalled();
     });
 
-    it('copies selected December amounts into January, skipping filled categories and other accounts', async () => {
+    it('copies selected December amounts into January, grouping accounts and skipping manual overrides', async () => {
         fixture.componentRef.setInput('month', new Date(2027, 0, 1));
         fixture.componentRef.setInput('categories', [
             category,
@@ -145,7 +175,7 @@ describe('ExpensePlanComponent', () => {
             }),
         );
         await render();
-        expect(host.textContent).toContain('План на январь');
+        expect(host.textContent).toContain('январь');
         expect(api.getBudgets).toHaveBeenCalledOnce();
         host.querySelector<HTMLElement>('.plan-actions ms-button:last-child')!.click();
         await render();
@@ -155,8 +185,9 @@ describe('ExpensePlanComponent', () => {
         expect(boxes[0].checked).toBe(true);
         boxes[0].click();
         await render();
-        expect(host.querySelector('.copy-total')?.textContent).toContain('30,00 Br');
+        expect(host.querySelector('.copy-total')?.textContent).toContain('918,00 Br');
         api.copyPreviousBudgets.mockReturnValueOnce(throwError(() => new Error('offline')));
+        api.copyPreviousBudgets.mockReturnValue(of(1));
         action('Скопировать');
         await render();
         expect(host.querySelector('[role=alert]')).not.toBeNull();
@@ -164,6 +195,12 @@ describe('ExpensePlanComponent', () => {
         api.copyPreviousBudgets.mockReturnValueOnce(of(1));
         action('Скопировать');
         await render();
+        expect(api.copyPreviousBudgets).toHaveBeenCalledWith({
+            accountId: 'other',
+            year: 2027,
+            month: 1,
+            items: [{ categoryId: 'cafe', amount: 888 }],
+        });
         expect(api.copyPreviousBudgets).toHaveBeenLastCalledWith({
             accountId: 'card',
             year: 2027,
@@ -198,5 +235,90 @@ describe('ExpensePlanComponent', () => {
         expect(api.getBudgets).toHaveBeenLastCalledWith(2024, 5, expect.any(String));
         expect(host.querySelector('.summary')?.textContent).toContain('50,00 Br');
         expect(host.textContent).not.toContain('99,00');
+    });
+
+    it('shows all purchases together, fetches the missing previous year and saves a single category amount', async () => {
+        const cash = { ...account, id: 'cash', isPrimary: false };
+        const purchase = {
+            account: cash,
+            category,
+            amount: -15,
+            date: '2025-01-03T11:00:00Z',
+            description: 'Рынок',
+        };
+        fixture.componentRef.setInput('month', new Date(2025, 0, 1));
+        fixture.componentRef.setInput('accounts', [cash, account]);
+        fixture.componentRef.setInput('transactions', [
+            purchase,
+            { ...purchase, account, amount: -20, description: 'Магазин' },
+        ]);
+        api.getBudgets.mockReturnValue(of({ items: [] }));
+        api.getTransactions.mockReturnValue(
+            of({ items: [{ ...purchase, date: '2024-11-05', amount: -360 }], totalPages: 1 }),
+        );
+        await render();
+        expect(api.getTransactions).toHaveBeenCalledWith({
+            fromDate: new Date(2024, 0, 1).toISOString(),
+            toDate: new Date(2025, 0, 1).toISOString(),
+            page: 1,
+        });
+        const rows = host.querySelectorAll<HTMLButtonElement>('button.row');
+        expect(rows).toHaveLength(1);
+        expect(rows[0].textContent).toContain('35,00 Br');
+        expect(rows[0].textContent).toContain('5,00 Br');
+        rows[0].click();
+        await render();
+        const dialog = host.querySelector('[role=dialog]')!;
+        expect(dialog.textContent).toContain('Рынок');
+        expect(dialog.textContent).toContain('Магазин');
+        expect(dialog.querySelector('summary')?.textContent).toContain('Среднее за 2024 год');
+        expect(dialog.querySelectorAll('details strong')).toHaveLength(13);
+        expect(dialog.querySelector('input')?.value).toBe('30');
+        action('Сохранить');
+        await render();
+        expect(api.upsertBudget).toHaveBeenCalledOnce();
+        expect(api.upsertBudget).toHaveBeenCalledWith(
+            expect.objectContaining({ amount: 30, accountId: 'card' }),
+        );
+    });
+
+    it('loads all pages for the prior year once and recalculates only fallback categories when switching months', async () => {
+        const cafe = { ...category, id: 'cafe', name: 'Кафе' };
+        fixture.componentRef.setInput('categories', [category, cafe]);
+        fixture.componentRef.setInput('transactions', [
+            { account, category: cafe, date: '2024-01-02', amount: -90 },
+            { account, category: cafe, date: '2024-04-04', amount: -70 },
+            { account, category, date: '2024-02-04', amount: -3000 },
+        ]);
+        api.getBudgets.mockReturnValue(of({ items: [] }));
+        api.getTransactions.mockImplementation(({ page }) =>
+            of({
+                totalPages: 2,
+                items: [
+                    {
+                        account,
+                        category,
+                        date: page === 1 ? '2023-12-01' : '2023-01-02',
+                        amount: -120,
+                    },
+                ],
+            }),
+        );
+        await render();
+        expect(api.getTransactions).toHaveBeenCalledTimes(2);
+        expect(host.textContent).toContain('Среднее за 2023 г.');
+        expect(host.textContent).toContain('Среднее за 3 мес.');
+        expect(host.querySelector('.summary')?.textContent).toContain('50,00 Br');
+        fixture.componentRef.setInput('month', new Date(2024, 4, 1));
+        await render();
+        expect(api.getTransactions).toHaveBeenCalledTimes(2);
+        expect(host.querySelector('.summary')?.textContent).toContain('60,00 Br');
+        const row = Array.from(host.querySelectorAll('button')).find((b) =>
+            b.textContent.includes('Кафе'),
+        )!;
+        row.click();
+        await render();
+        expect(host.querySelector('summary')?.textContent).toContain('январь – апрель 2024');
+        expect(host.querySelector('input')?.value).toBe('40');
     });
 });

@@ -1,30 +1,32 @@
 <article class="panel">
     <h2 class="sr-only">Финансовая аналитика</h2>
 
-    <div class="analytics-toolbar analytics-account-filter" data-ui-analytics-account>
-        <ms-select
-            [options]="accountOptions()"
-            [value]="selectedAccountId()"
-            placeholder="Счёт для аналитики"
-            (valueChange)="accountChange.emit($event)"
-        ></ms-select>
-        <ms-button
-            class="analytics-toolbar__export"
-            data-ui-analytics-export
-            title="Экспорт CSV"
-            aria-label="Экспорт CSV"
-            appearance="quiet-outline"
-            variant="primary"
-            [disabled]="exportDisabled()"
-            [loading]="exportLoading()"
-            (onClick)="exportRequested.emit()"
-        >
-            <span class="material-symbols-outlined" aria-hidden="true">download</span>
-            <span class="analytics-export-label"
-                ><span class="ui-export-verb">Экспорт </span>CSV</span
+    @if (activeView() !== 'plan') {
+        <div class="analytics-toolbar analytics-account-filter" data-ui-analytics-account>
+            <ms-select
+                [options]="accountOptions()"
+                [value]="selectedAccountId()"
+                placeholder="Счёт для аналитики"
+                (valueChange)="accountChange.emit($event)"
+            ></ms-select>
+            <ms-button
+                class="analytics-toolbar__export"
+                data-ui-analytics-export
+                title="Экспорт CSV"
+                aria-label="Экспорт CSV"
+                appearance="quiet-outline"
+                variant="primary"
+                [disabled]="exportDisabled()"
+                [loading]="exportLoading()"
+                (onClick)="exportRequested.emit()"
             >
-        </ms-button>
-    </div>
+                <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                <span class="analytics-export-label"
+                    ><span class="ui-export-verb">Экспорт </span>CSV</span
+                >
+            </ms-button>
+        </div>
+    }
 
     <ms-section-tabs
         class="analytics-view-tabs"

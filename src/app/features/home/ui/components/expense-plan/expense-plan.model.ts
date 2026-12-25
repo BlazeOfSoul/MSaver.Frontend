@@ -4,111 +4,148 @@ import { resolveCurrencyPrecision } from '../../home-formatters';
 import { isExpenseOperationTransaction } from '../../home-page.mappers';
 import { AccountBalanceItem, CategoryBreakdownItem } from '../../home-page.models';
 
-export type PlanAccount = Pick<AccountBalanceItem, 'id' | 'name' | 'currencyCode'>;
+export type PlanAccount = Pick<AccountBalanceItem, 'id' | 'currencyCode' | 'isPrimary'>;
 export type PlanCategory = Pick<CategoryBreakdownItem, 'id' | 'name' | 'color'>;
 
-export interface PlanRow {
-    category: PlanCategory;
-    average: number | null;
-    planned: number;
-    spent: number;
-    remaining: number;
-    progress: number;
+export function planRate(
+    code: string,
+    id: string,
+    currency: string,
+    rates: ReadonlyMap<string, number>,
+) {
+    if (code === currency) return 1;
+    const rate = rates.get(id);
+    return rate && rate > 0 && Number.isFinite(rate) ? rate : null;
 }
 
-export function buildExpensePlans(
-    accounts: readonly PlanAccount[],
+export function buildExpensePlan(
     categories: readonly PlanCategory[],
     transactions: readonly TransactionResponse[],
     budgets: readonly BudgetItemResponse[],
     month: Date,
+    currency: string,
+    rates: ReadonlyMap<string, number>,
     today = new Date(),
 ) {
+    const scale = 10 ** resolveCurrencyPrecision(currency);
     const year = month.getFullYear();
-    const selected = month.getMonth() + 1;
-    const historyEnd =
-        year === today.getFullYear()
-            ? Math.min(selected, today.getMonth() + 1)
-            : year < today.getFullYear()
-              ? selected
-              : 1;
-    const groups = new Map(
-        accounts.map((account) => [
-            account.id,
+    const previousYear = year - 1;
+    // History starts in January of the preceding year and ends before both the
+    // selected month and the unfinished calendar month.
+    const completed = Math.max(
+        0,
+        Math.min(
+            12 + month.getMonth(),
+            (today.getFullYear() - previousYear) * 12 + today.getMonth(),
+        ),
+    );
+    const missingRates = new Set<string>();
+    const totals = new Map(
+        categories.map((category) => [
+            category.id,
             {
-                account,
-                scale: 10 ** resolveCurrencyPrecision(account.currencyCode),
-                months: new Set<number>(),
-                totals: new Map<string, { past: number; current: number }>(),
-                limits: new Map<string, number>(),
+                category,
+                history: Array<number>(completed).fill(0),
+                current: 0,
+                manual: 0,
+                limits: [] as BudgetItemResponse[],
+                operations: [] as {
+                    date: string;
+                    description: string;
+                    amount: number;
+                    time: number;
+                }[],
             },
         ]),
     );
 
-    const categoryIds = new Set(categories.map((category) => category.id));
     for (const budget of budgets) {
-        if (!categoryIds.has(budget.categoryId)) continue;
-        const group = groups.get(budget.accountId);
-        if (group) group.limits.set(budget.categoryId, Math.round(budget.amount * group.scale));
+        const row = totals.get(budget.categoryId);
+        if (!row) continue;
+        row.limits.push(budget);
+        const rate = planRate(budget.currencyCode, budget.accountId, currency, rates);
+        if (rate === null) missingRates.add(budget.currencyCode);
+        else row.manual += Math.round(budget.amount * rate * scale);
     }
-    for (const transaction of transactions) {
-        const group = groups.get(transaction.account.id);
-        if (!group || !transaction.amount || !isExpenseOperationTransaction(transaction)) continue;
-        const date = readApiDateParts(transaction.date);
-        if (!date || date.year !== year || (date.month !== selected && date.month >= historyEnd))
+
+    let spent = 0;
+    let uncategorized = 0;
+    for (const tx of transactions) {
+        if (!tx.amount || !isExpenseOperationTransaction(tx)) continue;
+        const date = readApiDateParts(tx.date);
+        if (!date) continue;
+        const selected = date.year === year && date.month === month.getMonth() + 1;
+        const offset = (date.year - previousYear) * 12 + date.month - 1;
+        if (!selected && (offset < 0 || offset >= completed)) continue;
+        const rate = planRate(tx.account.currencyCode, tx.account.id, currency, rates);
+        if (rate === null) {
+            missingRates.add(tx.account.currencyCode);
             continue;
-
-        const amount = Math.round(Math.abs(transaction.amount) * group.scale);
-        const id = transaction.category.id;
-        const totals = group.totals.get(id) ?? { past: 0, current: 0 };
-        if (date.month === selected) {
-            totals.current += amount;
-        } else {
-            // Each active month on the account contributes, even when this category was unused.
-            group.months.add(date.month);
-            totals.past += amount;
         }
-        group.totals.set(id, totals);
+        const amount = Math.round(Math.abs(tx.amount) * rate * scale);
+        const row = totals.get(tx.category.id);
+        if (!selected) {
+            if (row) row.history[offset] += amount;
+            continue;
+        }
+        spent += amount;
+        if (!row) {
+            uncategorized += amount;
+            continue;
+        }
+        row.current += amount;
+        row.operations.push({
+            date: tx.date,
+            description: tx.description?.trim() || tx.category.name,
+            amount: amount / scale,
+            time: date.day * 1440 + date.hour * 60 + date.minute,
+        });
     }
 
-    return Array.from(groups.values(), ({ account, scale, months, totals, limits }) => {
-        let planned = 0;
-        let history = 0;
-        let spent = 0;
-        let unplanned = 0;
-        for (const [id, amounts] of totals) {
-            history += amounts.past;
-            spent += amounts.current;
-            if (!limits.has(id)) unplanned += amounts.current;
-        }
-        const rows: PlanRow[] = categories.map((category) => {
-            const amount = limits.get(category.id) ?? 0;
-            const { current, past } = totals.get(category.id) ?? { current: 0, past: 0 };
-            planned += amount;
-            return {
-                category,
-                average: past && months.size ? Math.round(past / months.size) / scale : null,
-                planned: amount / scale,
-                spent: current / scale,
-                remaining: (amount - current) / scale,
-                progress: amount ? Math.min(100, (100 * current) / amount) : 0,
-            };
-        });
-        rows.sort(
-            (a, b) =>
-                b.planned - a.planned || b.spent - a.spent || (b.average ?? 0) - (a.average ?? 0),
-        );
+    let planned = 0;
+    const rows = Array.from(totals.values(), (row) => {
+        // Pick the period per category, after combining all accounts. Keep zero
+        // months in the denominator so seasonal purchases are spread over the year.
+        const previous = row.history.slice(0, 12);
+        const hasPrevious = previous.some((amount) => amount > 0);
+        const amounts = hasPrevious ? previous : row.history.slice(12);
+        const historyYear = hasPrevious ? previousYear : year;
+        const total = amounts.reduce((sum, amount) => sum + amount, 0);
+        const average = total ? Math.round(total / amounts.length) : 0;
+        const limit = row.limits.length ? row.manual : average;
+        planned += limit;
         return {
-            account,
-            months: months.size,
-            average: months.size ? Math.round(history / months.size) / scale : null,
-            planned: planned / scale,
-            spent: spent / scale,
-            remaining: (planned - spent) / scale,
-            unplanned: unplanned / scale,
-            visibleRows: rows.filter((row) => row.planned || row.spent || row.average),
-            plannedCount: rows.filter((row) => row.planned).length,
-            available: rows.filter((row) => !row.planned),
+            category: row.category,
+            limits: row.limits,
+            history: total
+                ? amounts.map((value, index) => ({
+                      month: new Date(historyYear, index, 1),
+                      amount: value / scale,
+                  }))
+                : [],
+            operations: row.operations.sort((a, b) => b.time - a.time),
+            average: average / scale,
+            planned: limit / scale,
+            spent: row.current / scale,
+            remaining: (limit - row.current) / scale,
+            progress: limit ? Math.min(100, (100 * row.current) / limit) : row.current ? 100 : 0,
         };
     });
+    rows.sort(
+        (a, b) =>
+            Number(!a.spent && !a.planned) - Number(!b.spent && !b.planned) ||
+            a.remaining - b.remaining ||
+            b.spent - a.spent,
+    );
+    return {
+        planned: planned / scale,
+        spent: spent / scale,
+        remaining: (planned - spent) / scale,
+        percent: planned ? Math.round((100 * spent) / planned) : null,
+        uncategorized: uncategorized / scale,
+        missingRates: [...missingRates],
+        rows,
+    };
 }
+
+export type PlanRow = ReturnType<typeof buildExpensePlan>['rows'][number];

@@ -195,7 +195,9 @@
                                         [selectedMonth]="selectedMonth()"
                                         (viewChange)="dashboard.setAnalyticsView($event)"
                                         [accounts]="accounts()"
-                                        [yearTransactions]="dashboard.selectedYearTransactions()"
+                                        [yearTransactions]="dashboard.allYearTransactions()"
+                                        [planCurrency]="applicationCurrencyCode()"
+                                        [accountRates]="dashboard.accountRates()"
                                         [transactions]="analyticsMonthTransactions()"
                                         [transactionsLoading]="
                                             analyticsTransactionsLoading() ||

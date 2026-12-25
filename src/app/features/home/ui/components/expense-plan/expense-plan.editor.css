@@ -1,0 +1,120 @@
+.editor {
+    display: grid;
+    gap: 1rem;
+    width: min(100%, 32rem);
+    max-height: 92dvh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-ms-surface-hover);
+}
+label {
+    display: block;
+    margin-bottom: 0.45rem;
+}
+summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.15rem 0.6rem;
+    color: var(--color-ms-light-dark);
+    background: var(--color-ms-primary-alpha-1);
+    padding: 0.65rem 0.8rem;
+    border-radius: 0.65rem;
+    cursor: pointer;
+    font-size: 0.82rem;
+}
+summary strong {
+    grid-column: 1;
+    color: var(--color-ms-primary);
+    font-size: 0.97rem;
+}
+summary .material-symbols-outlined {
+    grid-area: 1 / 2 / 3;
+}
+details[open] .material-symbols-outlined {
+    transform: rotate(180deg);
+}
+.history {
+    margin-top: 0.45rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+.history div {
+    padding: 0.6rem 0.45rem;
+    color: var(--color-ms-light-dark);
+    background: var(--color-ms-primary-alpha-04);
+    font-size: 0.78rem;
+    border-radius: 0.55rem;
+}
+.history strong {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--color-ms-light);
+    font-size: 0.86rem;
+}
+.edit-amount,
+.operations h3,
+.operations p {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.7rem;
+}
+.edit-amount ms-input {
+    flex: 1;
+    min-width: 0;
+}
+.operations {
+    max-height: 32dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.operations h3 {
+    position: sticky;
+    top: 0;
+    background: var(--color-ms-surface-raised);
+    padding-block: 0.5rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+.operations p {
+    padding-block: 0.65rem;
+    border-top: 1px solid var(--color-ms-border);
+    font-size: 0.8rem;
+}
+.operations strong,
+.operations span {
+    color: var(--color-ms-light);
+}
+.operations span {
+    flex: 1;
+}
+footer {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 520px) {
+    .editor {
+        gap: 0.75rem;
+    }
+    .history {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .edit-amount {
+        flex-wrap: wrap;
+    }
+    .edit-amount ms-input {
+        flex-basis: 8rem;
+    }
+    .operations p {
+        gap: 0.45rem;
+        font-size: 0.76rem;
+    }
+    .operations strong {
+        white-space: nowrap;
+    }
+    .operations time {
+        font-size: 0.7rem;
+    }
+}

@@ -63,6 +63,18 @@ describe('AnalyticsOverviewPanelComponent', () => {
         );
     });
 
+    it('hides the account-specific controls only while planning across accounts', () => {
+        const host = fixture.nativeElement as HTMLElement;
+        fixture.componentRef.setInput('selectedAccountId', 'main');
+        fixture.componentRef.setInput('activeView', 'plan');
+        fixture.detectChanges();
+        expect(host.querySelector('ms-select')).toBeNull();
+        expect(host.querySelector('[aria-label="Экспорт CSV"]')).toBeNull();
+        fixture.componentRef.setInput('activeView', 'monthly');
+        fixture.detectChanges();
+        expect(host.querySelector('ms-select')?.textContent).toContain('Основной');
+    });
+
     it('emits view and account changes from panel controls', () => {
         const viewSpy = vi.fn();
         const accountSpy = vi.fn();

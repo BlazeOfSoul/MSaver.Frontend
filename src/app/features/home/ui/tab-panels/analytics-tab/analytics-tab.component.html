@@ -122,7 +122,8 @@
                     <ms-expense-plan
                         [month]="selectedMonth()"
                         [accounts]="accounts()"
-                        [accountId]="selectedAccountId()"
+                        [currency]="planCurrency()"
+                        [rates]="accountRates()"
                         [categories]="expenseCategories()"
                         [transactions]="yearTransactions()"
                     />

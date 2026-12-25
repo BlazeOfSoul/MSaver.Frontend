@@ -367,6 +367,7 @@ export class HomeDashboardStore {
         { description: string; revision: number }
     >();
     private readonly yearTransactionResponses = signal<TransactionResponse[]>([]);
+    readonly allYearTransactions = this.yearTransactionResponses.asReadonly();
     private readonly priorDebtTransactionResponses = signal<TransactionResponse[]>([]);
     private readonly debtTransactionResponses = computed(() => [
         ...this.priorDebtTransactionResponses(),
@@ -381,6 +382,7 @@ export class HomeDashboardStore {
     private readonly yearBalanceResponses = signal<MonthBalanceResponse[]>([]);
     private readonly transactionPageMonthKey = signal<string | null>(null);
     private readonly exchangeRatesByAccountId = signal(new Map<string, number>());
+    readonly accountRates = this.exchangeRatesByAccountId.asReadonly();
     private readonly applicationCurrencyCodeSignal = signal('BYN');
     private readonly hasLoadedTagDetails = signal(false);
     private hasLoadedCategories = false;
